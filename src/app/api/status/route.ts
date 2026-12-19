@@ -1,21 +1,34 @@
 import { NextResponse } from "next/server";
+import { getRuntimeEnv, peekServerQuota } from "@/lib/security";
 
-export async function GET() {
-  const hasServerKey = Boolean(process.env.LLM_API_KEY?.trim());
-  const serverModel = process.env.LLM_MODEL?.trim() || "deepseek-chat";
-  const serverBaseUrl = process.env.LLM_BASE_URL?.trim() || "https://api.deepseek.com/v1";
+export const dynamic = "force-dynamic";
 
-  return NextResponse.json({
-    serverConfigured: hasServerKey,
-    serverModel: hasServerKey ? serverModel : null,
-    serverHost: hasServerKey
-      ? (() => {
-          try {
-            return new URL(serverBaseUrl).host;
-          } catch {
-            return "custom-endpoint";
-          }
-        })()
-      : null,
-  });
+function inferProviderLabel(baseUrl: string): string {
+  const lower = baseUrl.toLowerCase();
+  if (lower.includes("deepseek.com")) return "DeepSeek";
+  if (lower.includes("openai.com")) return "OpenAI";
+  if (lower.includes("googleapis.com")) return "Google Gemini";
+  if (lower.includes("siliconflow")) return "硅基流动";
+  if (lower.includes("openrouter")) return "OpenRouter";
+  return "官方托管大模型";
+}
+
+export async function GET(request: Request) {
+  const envInfo = await getRuntimeEnv();
+  const serverConfigured = Boolean(envInfo.serverApiKey);
+  const quota = serverConfigured ? await peekServerQuota(request, envInfo) : null;
+
+  return NextResponse.json(
+    {
+      serverConfigured,
+      serverModel: serverConfigured ? envInfo.serverModel : null,
+      providerLabel: serverConfigured ? inferProviderLabel(envInfo.serverBaseUrl) : null,
+      quota,
+    },
+    {
+      headers: {
+        "Cache-Control": "no-store",
+      },
+    },
+  );
 }

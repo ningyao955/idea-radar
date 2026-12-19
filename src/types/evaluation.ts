@@ -22,19 +22,22 @@ export type IdeaStage = "idea" | "prototype" | "launched";
 
 export const IdeaInputSchema = z.object({
   title: z.string().trim().max(80).default(""),
-  description: z.string().trim().min(10, "请至少用 10 个字描述你的产品点子").max(4000),
-  targetAudience: z.string().trim().max(200).optional().default(""),
-  monetization: z.string().trim().max(200).optional().default(""),
+  description: z
+    .string()
+    .trim()
+    .min(10, "请至少用 10 个字描述你的产品点子")
+    .max(1500, "点子描述请控制在 1500 字以内"),
+  targetAudience: z.string().trim().max(160).optional().default(""),
+  monetization: z.string().trim().max(160).optional().default(""),
   stage: z.enum(["idea", "prototype", "launched"]).default("idea"),
-  templateId: z.string().default("ai-tool"),
-  templateName: z.string().default("AI 工具 / 独立产品"),
+  templateId: z.string().max(40).default("ai-tool"),
+  templateName: z.string().max(60).default("AI 工具 / 独立产品"),
   dimensions: z.array(DimensionDefSchema).length(6, "必须正好包含 6 个评估维度"),
 });
 
 export type IdeaInput = z.infer<typeof IdeaInputSchema>;
 
 export type ProviderId =
-  | "demo"
   | "deepseek"
   | "openai"
   | "gemini"
@@ -43,13 +46,13 @@ export type ProviderId =
   | "custom";
 
 export const ModelConfigSchema = z.object({
-  mode: z.enum(["demo", "server", "custom"]).default("demo"),
+  mode: z.enum(["server", "custom"]).default("server"),
   provider: z
-    .enum(["demo", "deepseek", "openai", "gemini", "siliconflow", "openrouter", "custom"])
-    .default("demo"),
-  baseUrl: z.string().trim().optional().default(""),
-  apiKey: z.string().trim().optional().default(""),
-  model: z.string().trim().optional().default(""),
+    .enum(["deepseek", "openai", "gemini", "siliconflow", "openrouter", "custom"])
+    .default("deepseek"),
+  baseUrl: z.string().trim().max(300).optional().default(""),
+  apiKey: z.string().trim().max(300).optional().default(""),
+  model: z.string().trim().max(120).optional().default(""),
 });
 
 export type ModelConfig = z.infer<typeof ModelConfigSchema>;
@@ -98,7 +101,7 @@ export const EvaluationReportSchema = z.object({
   actionPlan: z.array(ActionStepSchema).min(3).max(5),
   differentiationIdeas: z.array(z.string()).min(2).max(4),
   engine: z.object({
-    mode: z.enum(["demo", "llm"]),
+    mode: z.enum(["server", "custom"]),
     label: z.string(),
     model: z.string(),
   }),
@@ -106,6 +109,14 @@ export const EvaluationReportSchema = z.object({
 });
 
 export type EvaluationReport = z.infer<typeof EvaluationReportSchema>;
+
+export interface QuotaSnapshot {
+  ipLimit: number;
+  ipUsed: number;
+  ipRemaining: number;
+  globalExhausted: boolean;
+  resetAt: string;
+}
 
 export interface ExampleIdea {
   id: string;

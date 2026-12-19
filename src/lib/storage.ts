@@ -1,14 +1,14 @@
 import type { DimensionDef, ModelConfig } from "@/types/evaluation";
 
-const MODEL_CONFIG_KEY = "idea_radar_v1_model_config";
+const MODEL_CONFIG_KEY = "idea_radar_v2_model_config";
 const CUSTOM_DIMS_KEY = "idea_radar_v1_custom_dims";
 const THEME_KEY = "idea_radar_v1_theme";
 
 export type ThemePreference = "light" | "dark";
 
 export const DEFAULT_MODEL_CONFIG: ModelConfig = {
-  mode: "demo",
-  provider: "demo",
+  mode: "server",
+  provider: "deepseek",
   baseUrl: "https://api.deepseek.com/v1",
   apiKey: "",
   model: "deepseek-chat",
@@ -20,9 +20,11 @@ export function loadModelConfig(): ModelConfig {
     const raw = window.localStorage.getItem(MODEL_CONFIG_KEY);
     if (!raw) return DEFAULT_MODEL_CONFIG;
     const parsed = JSON.parse(raw) as Partial<ModelConfig>;
+    const normalizedMode = parsed.mode === "custom" ? "custom" : "server";
     return {
       ...DEFAULT_MODEL_CONFIG,
       ...parsed,
+      mode: normalizedMode,
     };
   } catch {
     return DEFAULT_MODEL_CONFIG;

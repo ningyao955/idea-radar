@@ -2,24 +2,24 @@
 
 import React, { useEffect, useState } from "react";
 import {
+  AlertCircle,
   CheckCircle2,
   Cpu,
   Eye,
   EyeOff,
   Loader2,
   PlugZap,
-  Server,
-  Sparkles,
+  ShieldCheck,
   X,
-  AlertCircle,
 } from "lucide-react";
 import { PROVIDER_PRESETS } from "@/lib/presets";
-import type { ModelConfig, ProviderId } from "@/types/evaluation";
+import type { ModelConfig, ProviderId, QuotaSnapshot } from "@/types/evaluation";
 
 export interface ServerLlmStatus {
   serverConfigured: boolean;
   serverModel: string | null;
-  serverHost: string | null;
+  providerLabel: string | null;
+  quota: QuotaSnapshot | null;
 }
 
 interface ModelSettingsModalProps {
@@ -98,7 +98,7 @@ export function ModelSettingsModal({
       if (data.ok) {
         setTestResult({
           ok: true,
-          message: `连接成功（响应耗时 ${data.latencyMs ?? 0}ms），可以开始真实大模型评估。`,
+          message: `连接成功（响应耗时 ${data.latencyMs ?? 0}ms），可以开始评估。`,
         });
       } else {
         setTestResult({
@@ -109,7 +109,7 @@ export function ModelSettingsModal({
     } catch {
       setTestResult({
         ok: false,
-        message: "无法访问本地测试接口，请确认服务正在运行。",
+        message: "无法访问测试接口，请检查网络连接后重试。",
       });
     } finally {
       setTesting(false);
@@ -151,7 +151,7 @@ export function ModelSettingsModal({
                 AI 评分引擎与模型配置
               </h2>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                兼容 DeepSeek、OpenAI、Gemini、硅基流动、OpenRouter 及本地 Ollama
+                全站默认采用真实大模型评估；免费额度用完可随时切为自带 API Key
               </p>
             </div>
           </div>
@@ -168,78 +168,50 @@ export function ModelSettingsModal({
 
         {/* Body */}
         <div className="relative max-h-[64vh] space-y-5 overflow-y-auto px-6 py-5">
-          {/* Mode selector pills */}
-          <div className="flex flex-wrap gap-2 rounded-2xl bg-slate-100/85 p-1.5 dark:bg-white/[0.05]">
-            <button
-              type="button"
-              onClick={() => setDraft((p) => ({ ...p, mode: "demo", provider: "demo" }))}
-              className={
-                draft.mode === "demo"
-                  ? "flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#14161A] px-3 py-2 text-xs font-medium text-white shadow-sm dark:bg-white dark:text-[#14161A]"
-                  : "flex flex-1 items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-medium text-slate-600 transition hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
-              }
-            >
-              <Sparkles className="h-3.5 w-3.5" />
-              内置智能演示（免 Key）
-            </button>
-
-            <button
-              type="button"
-              onClick={() =>
-                setDraft((p) => ({
-                  ...p,
-                  mode: "custom",
-                  provider: p.provider === "demo" ? "deepseek" : p.provider,
-                }))
-              }
-              className={
-                draft.mode === "custom"
-                  ? "flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#14161A] px-3 py-2 text-xs font-medium text-white shadow-sm dark:bg-white dark:text-[#14161A]"
-                  : "flex flex-1 items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-medium text-slate-600 transition hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
-              }
-            >
-              <PlugZap className="h-3.5 w-3.5" />
-              自定义大模型 API
-            </button>
-
+          {/* 2 Real-AI Modes Only */}
+          <div className="grid grid-cols-2 gap-2 rounded-2xl bg-slate-100/85 p-1.5 dark:bg-white/[0.05]">
             <button
               type="button"
               onClick={() => setDraft((p) => ({ ...p, mode: "server" }))}
               className={
                 draft.mode === "server"
-                  ? "flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#14161A] px-3 py-2 text-xs font-medium text-white shadow-sm dark:bg-white dark:text-[#14161A]"
-                  : "flex flex-1 items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-medium text-slate-600 transition hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
+                  ? "flex items-center justify-center gap-1.5 rounded-xl bg-[#14161A] px-3 py-2 text-xs font-medium text-white shadow-sm dark:bg-white dark:text-[#14161A]"
+                  : "flex items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-medium text-slate-600 transition hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
               }
             >
-              <Server className="h-3.5 w-3.5" />
-              服务端 .env 配置
+              <ShieldCheck className="h-3.5 w-3.5" />
+              官方托管 DeepSeek（默认）
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setDraft((p) => ({ ...p, mode: "custom" }))}
+              className={
+                draft.mode === "custom"
+                  ? "flex items-center justify-center gap-1.5 rounded-xl bg-[#14161A] px-3 py-2 text-xs font-medium text-white shadow-sm dark:bg-white dark:text-[#14161A]"
+                  : "flex items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-medium text-slate-600 transition hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
+              }
+            >
+              <PlugZap className="h-3.5 w-3.5" />
+              自带 API Key（无限制）
             </button>
           </div>
 
-          {draft.mode === "demo" ? (
-            <div className="rounded-2xl border border-indigo-200/70 bg-gradient-to-br from-indigo-50/80 via-white to-sky-50/70 p-4 dark:border-indigo-400/20 dark:from-indigo-500/10 dark:via-[#161922] dark:to-sky-500/10">
-              <div className="flex items-start gap-3">
-                <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#5B8CFF]/15 text-[#4674EB] dark:text-[#7FA6FF]">
-                  <Sparkles className="h-4 w-4" />
-                </div>
-                <div className="space-y-1 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
-                  <p className="font-semibold text-slate-900 dark:text-white">
-                    开箱即用的本地启发式评分演示模式
-                  </p>
-                  <p>
-                    无需填写任何 API Key，即可实时体验六维雷达图渲染、自定义维度加权、分维度诊断与行动清单。当你准备好获取更深度的个性化点评时，可随时切换到「自定义大模型 API」接入 DeepSeek / OpenAI / Gemini。
-                  </p>
-                </div>
-              </div>
-            </div>
-          ) : null}
-
           {draft.mode === "server" ? (
-            <div className="rounded-2xl border border-slate-200/80 bg-white/80 p-4 dark:border-white/10 dark:bg-white/[0.03]">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold text-slate-900 dark:text-white">
-                  服务端环境变量状态
-                </span>
+            <div className="space-y-3 rounded-2xl border border-slate-200/80 bg-white/85 p-4 dark:border-white/10 dark:bg-white/[0.03]">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <span className="text-xs font-semibold text-slate-900 dark:text-white">
+                    {serverStatus.providerLabel || "DeepSeek"} ·{" "}
+                    <span className="font-mono">
+                      {serverStatus.serverModel || "deepseek-chat"}
+                    </span>
+                  </span>
+                  <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
+                    密钥仅加密保存在 Cloudflare Secret 中，绝不暴露给浏览器
+                  </p>
+                </div>
+
                 <span
                   className={
                     serverStatus.serverConfigured
@@ -252,14 +224,32 @@ export function ModelSettingsModal({
                       serverStatus.serverConfigured ? "bg-emerald-500" : "bg-amber-500"
                     }`}
                   />
-                  {serverStatus.serverConfigured ? "已配置可用" : "未检测到 LLM_API_KEY"}
+                  {serverStatus.serverConfigured ? "已就绪" : "待配置 Secret"}
                 </span>
               </div>
-              <p className="mt-2 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
-                {serverStatus.serverConfigured
-                  ? `当前服务端模型：${serverStatus.serverModel}（主机：${serverStatus.serverHost}）。密钥仅保存在服务端内存中，不会暴露到浏览器。`
-                  : "如需统一由服务端调用模型，请在项目根目录复制 .env.example 为 .env.local，并填入 LLM_BASE_URL、LLM_API_KEY 与 LLM_MODEL 后重启开发服务器。"}
-              </p>
+
+              {serverStatus.serverConfigured && serverStatus.quota ? (
+                <div className="rounded-xl bg-slate-50/90 px-3.5 py-2.5 text-xs text-slate-600 dark:bg-white/[0.04] dark:text-slate-300">
+                  <div className="flex items-center justify-between">
+                    <span>今日免费体验额度</span>
+                    <span className="font-semibold text-slate-900 tabular-nums dark:text-white">
+                      {serverStatus.quota.globalExhausted
+                        ? "全站今日已达上限"
+                        : `剩余 ${serverStatus.quota.ipRemaining} / ${serverStatus.quota.ipLimit} 次`}
+                    </span>
+                  </div>
+                  <p className="mt-1 text-[11px] text-slate-400 dark:text-slate-500">
+                    为防止接口被刷，托管模式默认限流 3 次/分钟、每 IP 每日{" "}
+                    {serverStatus.quota.ipLimit} 次（北京时间次日 00:00 自动重置）。
+                  </p>
+                </div>
+              ) : (
+                <p className="rounded-xl bg-amber-50/80 px-3.5 py-2.5 text-xs leading-relaxed text-amber-800 dark:bg-amber-500/10 dark:text-amber-200">
+                  服务端尚未写入 Cloudflare Secret（<code className="font-mono">LLM_API_KEY</code>
+                  ）。站长在终端运行 <code className="font-mono">npx wrangler secret put LLM_API_KEY</code>{" "}
+                  写入后即可立即生效；访客也可切到右侧「自带 API Key」模式直接使用。
+                </p>
+              )}
             </div>
           ) : null}
 
@@ -304,7 +294,7 @@ export function ModelSettingsModal({
               <div className="space-y-3 rounded-2xl border border-slate-200/80 bg-white/80 p-4 dark:border-white/[0.08] dark:bg-white/[0.03]">
                 <div>
                   <label className="mb-1.5 block text-xs font-medium text-slate-700 dark:text-slate-300">
-                    API Base URL（OpenAI 兼容端点）
+                    API Base URL（OpenAI 兼容 HTTPS 端点）
                   </label>
                   <input
                     type="url"
@@ -337,7 +327,7 @@ export function ModelSettingsModal({
 
                   <div>
                     <label className="mb-1.5 block text-xs font-medium text-slate-700 dark:text-slate-300">
-                      API Key（仅存本机浏览器）
+                      你的 API Key（仅存本机浏览器）
                     </label>
                     <div className="relative">
                       <input
@@ -369,7 +359,7 @@ export function ModelSettingsModal({
                 {/* Test connection action */}
                 <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
                   <span className="text-[11px] text-slate-400 dark:text-slate-500">
-                    请求通过本地 Next.js 接口转发，避免浏览器跨域限制
+                    自带 Key 不消耗站点每日配额，也不会被服务端存储
                   </span>
                   <button
                     type="button"

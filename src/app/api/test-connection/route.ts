@@ -1,16 +1,48 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { normalizeChatEndpoint } from "@/lib/evaluator";
+import {
+  checkConnectionTestLimit,
+  checkPayloadSize,
+  getRuntimeEnv,
+  validateCustomBaseUrl,
+  verifySameOriginRequest,
+} from "@/lib/security";
+
+export const dynamic = "force-dynamic";
 
 const TestConnectionSchema = z.object({
-  baseUrl: z.string().trim().min(4, "请输入有效的 Base URL"),
-  apiKey: z.string().trim().optional().default(""),
-  model: z.string().trim().min(1, "请输入模型名称"),
+  baseUrl: z.string().trim().min(4, "请输入有效的 Base URL").max(300),
+  apiKey: z.string().trim().max(300).optional().default(""),
+  model: z.string().trim().min(1, "请输入模型名称").max(120),
 });
 
 export async function POST(request: Request) {
   const startedAt = Date.now();
+  const envInfo = await getRuntimeEnv();
+
   try {
+    const sizeCheck = checkPayloadSize(request);
+    if (!sizeCheck.ok) {
+      return NextResponse.json({ ok: false, error: sizeCheck.error }, { status: 413 });
+    }
+
+    const originCheck = verifySameOriginRequest(request, envInfo);
+    if (!originCheck.ok) {
+      return NextResponse.json({ ok: false, error: originCheck.error }, { status: 403 });
+    }
+
+    const limitCheck = await checkConnectionTestLimit(request, envInfo);
+    if (!limitCheck.ok) {
+      return NextResponse.json(
+        { ok: false, error: limitCheck.error },
+        {
+          status: 429,
+          headers: { "Retry-After": String(limitCheck.retryAfter) },
+        },
+      );
+    }
+
     const body: unknown = await request.json();
     const parsed = TestConnectionSchema.safeParse(body);
     if (!parsed.success) {
@@ -21,6 +53,11 @@ export async function POST(request: Request) {
     }
 
     const { baseUrl, apiKey, model } = parsed.data;
+    const urlCheck = validateCustomBaseUrl(baseUrl, envInfo.isCloudflare);
+    if (!urlCheck.ok) {
+      return NextResponse.json({ ok: false, error: urlCheck.error }, { status: 400 });
+    }
+
     const endpoint = normalizeChatEndpoint(baseUrl);
 
     const headers: Record<string, string> = {
@@ -54,7 +91,7 @@ export async function POST(request: Request) {
           {
             ok: false,
             latencyMs,
-            error: `HTTP ${response.status}: ${errText.slice(0, 180) || response.statusText}`,
+            error: `HTTP ${response.status}: ${errText.slice(0, 160) || response.statusText}`,
           },
           { status: 200 },
         );
@@ -81,7 +118,7 @@ export async function POST(request: Request) {
         error:
           error instanceof Error
             ? error.name === "AbortError"
-              ? "连接超时（18秒），请检查 Base URL 或网络代理"
+              ? "连接超时（18秒），请检查 Base URL 或网络状态"
               : error.message
             : "连通性测试失败",
       },

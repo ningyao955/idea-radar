@@ -41,6 +41,7 @@ import type {
   ExampleIdea,
   IdeaStage,
   ModelConfig,
+  QuotaSnapshot,
 } from "@/types/evaluation";
 
 const STAGE_OPTIONS: Array<{ value: IdeaStage; label: string }> = [
@@ -67,7 +68,8 @@ export function IdeaRadarApp() {
   const [serverStatus, setServerStatus] = useState<ServerLlmStatus>({
     serverConfigured: false,
     serverModel: null,
-    serverHost: null,
+    providerLabel: null,
+    quota: null,
   });
 
   // Form state
@@ -82,6 +84,7 @@ export function IdeaRadarApp() {
   // Evaluation & UI state
   const [isEvaluating, setIsEvaluating] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [showKeyHintInError, setShowKeyHintInError] = useState(false);
   const [report, setReport] = useState<EvaluationReport | null>(null);
   const [previewHoverIdx, setPreviewHoverIdx] = useState<number | null>(null);
 
@@ -100,8 +103,8 @@ export function IdeaRadarApp() {
     setIsDark(document.documentElement.classList.contains("dark"));
 
     fetch("/api/status")
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data: ServerLlmStatus | null) => {
+      .then((res) => (res.ok ? (res.json() as Promise<ServerLlmStatus>) : null))
+      .then((data) => {
         if (data) setServerStatus(data);
       })
       .catch(() => {});
@@ -186,6 +189,7 @@ export function IdeaRadarApp() {
 
     setIsEvaluating(true);
     setErrorMsg(null);
+    setShowKeyHintInError(false);
 
     try {
       const res = await fetch("/api/evaluate", {
@@ -210,11 +214,21 @@ export function IdeaRadarApp() {
 
       const data = (await res.json()) as {
         report?: EvaluationReport;
+        quota?: QuotaSnapshot;
+        rateLimited?: boolean;
+        code?: string;
         error?: string;
       };
 
+      if (data.quota) {
+        setServerStatus((prev) => ({ ...prev, quota: data.quota ?? prev.quota }));
+      }
+
       if (!res.ok || !data.report) {
         setErrorMsg(data.error || "评估失败，请检查输入或模型配置后重试。");
+        setShowKeyHintInError(
+          Boolean(data.rateLimited || data.code === "SERVER_KEY_MISSING" || res.status === 429 || res.status === 503),
+        );
         return;
       }
 
@@ -225,7 +239,7 @@ export function IdeaRadarApp() {
         resultsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
       });
     } catch {
-      setErrorMsg("网络请求失败，请检查本地服务状态或接口地址。");
+      setErrorMsg("网络请求失败，请检查网络连接后重试。");
     } finally {
       setIsEvaluating(false);
     }
@@ -270,20 +284,26 @@ export function IdeaRadarApp() {
     if (modelConfig.mode === "custom" && modelConfig.model) {
       return {
         label: modelConfig.model,
-        sub: "已连接自定义 API",
+        sub: "自带 API Key · 无每日限额",
         isLive: true,
       };
     }
-    if (modelConfig.mode === "server" && serverStatus.serverConfigured) {
+    if (serverStatus.serverConfigured) {
+      const q = serverStatus.quota;
+      const quotaSub = q
+        ? q.globalExhausted
+          ? "全站今日免费额度已满"
+          : `今日剩余 ${q.ipRemaining}/${q.ipLimit} 次`
+        : "DeepSeek 官方托管";
       return {
-        label: serverStatus.serverModel || "服务端模型",
-        sub: "已连接服务端 .env",
+        label: `${serverStatus.providerLabel || "DeepSeek"} · ${serverStatus.serverModel || "deepseek-chat"}`,
+        sub: quotaSub,
         isLive: true,
       };
     }
     return {
-      label: "智能演示引擎",
-      sub: "免 Key 即刻体验",
+      label: "DeepSeek 待配置",
+      sub: "请在 Cloudflare 写入 Secret",
       isLive: false,
     };
   }, [modelConfig, serverStatus]);
@@ -736,24 +756,29 @@ export function IdeaRadarApp() {
 
                   <div className="h-px bg-slate-100 dark:bg-white/[0.06]" />
 
-                  <textarea
-                    rows={4}
-                    maxLength={4000}
-                    value={description}
-                    onChange={(e) => {
-                      setDescription(e.target.value);
-                      setSelectedExampleId(null);
-                      if (errorMsg) setErrorMsg(null);
-                    }}
-                    placeholder="详细描述你的产品点子：它帮谁解决什么具体痛点？AI 在核心体验中负责什么？用户最终会拿到什么交付物？描述越具体，六维评分和建议越犀利……"
-                    className="w-full resize-y bg-transparent text-[13.5px] leading-relaxed text-slate-800 placeholder:text-slate-400 outline-none dark:text-slate-100 dark:placeholder:text-slate-500"
-                  />
+                  <div className="relative">
+                    <textarea
+                      rows={4}
+                      maxLength={1500}
+                      value={description}
+                      onChange={(e) => {
+                        setDescription(e.target.value);
+                        setSelectedExampleId(null);
+                        if (errorMsg) setErrorMsg(null);
+                      }}
+                      placeholder="详细描述你的产品点子：它帮谁解决什么具体痛点？AI 在核心体验中负责什么？用户最终会拿到什么交付物？描述越具体，六维评分和建议越犀利……"
+                      className="w-full resize-y bg-transparent pb-4 text-[13.5px] leading-relaxed text-slate-800 placeholder:text-slate-400 outline-none dark:text-slate-100 dark:placeholder:text-slate-500"
+                    />
+                    <span className="pointer-events-none absolute right-0 bottom-0 text-[10.5px] text-slate-400 tabular-nums dark:text-slate-500">
+                      {description.length} / 1500
+                    </span>
+                  </div>
 
                   {/* Optional context pills */}
                   <div className="grid gap-2.5 sm:grid-cols-2">
                     <input
                       type="text"
-                      maxLength={200}
+                      maxLength={160}
                       value={targetAudience}
                       onChange={(e) => setTargetAudience(e.target.value)}
                       placeholder="目标用户（选填，如：中文知识博主、独立游戏开发者）"
@@ -761,7 +786,7 @@ export function IdeaRadarApp() {
                     />
                     <input
                       type="text"
-                      maxLength={200}
+                      maxLength={160}
                       value={monetization}
                       onChange={(e) => setMonetization(e.target.value)}
                       placeholder="变现设想（选填，如：39元/月订阅、按次点数包）"
@@ -771,9 +796,20 @@ export function IdeaRadarApp() {
 
                   {/* Error alert */}
                   {errorMsg ? (
-                    <div className="flex items-start gap-2 rounded-2xl bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-600 dark:bg-rose-500/12 dark:text-rose-300">
-                      <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-                      <span>{errorMsg}</span>
+                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-600 dark:bg-rose-500/12 dark:text-rose-300">
+                      <div className="flex items-start gap-2">
+                        <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                        <span>{errorMsg}</span>
+                      </div>
+                      {showKeyHintInError ? (
+                        <button
+                          type="button"
+                          onClick={() => setModelModalOpen(true)}
+                          className="shrink-0 rounded-full bg-rose-600 px-3 py-1 text-[11px] font-semibold text-white transition hover:bg-rose-700 dark:bg-rose-500 dark:hover:bg-rose-400"
+                        >
+                          配置自己的 API Key →
+                        </button>
+                      ) : null}
                     </div>
                   ) : null}
 
