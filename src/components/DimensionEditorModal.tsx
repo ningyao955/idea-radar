@@ -15,7 +15,9 @@ interface DimensionEditorModalProps {
 
 const WEIGHT_OPTIONS = [
   { label: "0.8×", value: 0.8 },
+  { label: "0.9×", value: 0.9 },
   { label: "1.0×", value: 1.0 },
+  { label: "1.1×", value: 1.1 },
   { label: "1.2×", value: 1.2 },
   { label: "1.5×", value: 1.5 },
 ];
@@ -85,26 +87,30 @@ export function DimensionEditorModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/25 p-4 backdrop-blur-sm dark:bg-black/60"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/18 p-4 backdrop-blur-md dark:bg-black/55"
       onClick={onClose}
     >
       <div
         role="dialog"
         aria-modal="true"
         aria-label="自定义六维评估维度"
-        className="frosted-modal relative max-h-[88vh] w-full max-w-2xl overflow-hidden rounded-[28px] border border-white/75 dark:border-white/10"
+        className="frosted-modal relative max-h-[88vh] w-full max-w-2xl overflow-hidden rounded-[30px]"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Subtle periwinkle ambient light inspired by tactile frosted card */}
+        {/* Image 6 inspired prism ambient light leak across the top-right frosted edge */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -top-24 -right-24 h-64 w-64 rounded-full bg-gradient-to-br from-[#5B8CFF]/30 via-[#7C6CF6]/20 to-transparent blur-3xl"
+          className="pointer-events-none absolute -top-20 -right-16 h-72 w-72 rounded-full bg-gradient-to-br from-[#6B8AFF]/42 via-[#7C6CF6]/28 to-cyan-300/20 blur-3xl"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -bottom-24 -left-16 h-56 w-56 rounded-full bg-gradient-to-tr from-amber-200/35 via-sky-200/20 to-transparent blur-3xl dark:from-indigo-500/15"
         />
 
         {/* Header */}
-        <div className="relative flex items-center justify-between border-b border-slate-200/70 px-6 py-4 dark:border-white/[0.08]">
+        <div className="relative flex items-center justify-between px-6 py-4.5">
           <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-2xl bg-[#14161A] text-white dark:bg-white dark:text-[#14161A]">
+            <div className="ink-pill-cta flex h-9 w-9 items-center justify-center rounded-2xl">
               <SlidersHorizontal className="h-4 w-4" />
             </div>
             <div>
@@ -120,22 +126,24 @@ export function DimensionEditorModal({
           <button
             type="button"
             onClick={onClose}
-            className="flex h-8 w-8 items-center justify-center rounded-full text-slate-500 transition hover:bg-slate-200/60 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-white"
+            className="glass-pill flex h-8 w-8 items-center justify-center rounded-full text-slate-500 transition hover:text-slate-900 dark:text-slate-300 dark:hover:text-white"
             aria-label="关闭弹窗"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
+        <div className="glass-divider h-px w-full" />
+
         {/* Body */}
-        <div className="relative max-h-[62vh] space-y-3 overflow-y-auto px-6 py-5">
+        <div className="relative max-h-[60vh] space-y-3 overflow-y-auto px-6 py-5">
           {draft.map((dim, idx) => (
             <div
               key={dim.id}
-              className="rounded-2xl border border-slate-200/75 bg-white/80 p-4 transition focus-within:border-[#5B8CFF]/60 focus-within:ring-2 focus-within:ring-[#5B8CFF]/15 dark:border-white/[0.08] dark:bg-white/[0.03]"
+              className="glass-card-soft rounded-2xl p-4 transition"
             >
               <div className="flex flex-wrap items-center gap-2.5">
-                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-slate-900 text-[11px] font-semibold text-white tabular-nums dark:bg-white dark:text-slate-950">
+                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#14161A] text-[11px] font-semibold text-white tabular-nums dark:bg-white dark:text-[#14161A]">
                   {idx + 1}
                 </span>
 
@@ -145,10 +153,10 @@ export function DimensionEditorModal({
                   value={dim.name}
                   onChange={(e) => updateItem(idx, { name: e.target.value })}
                   placeholder="维度名称（如：痛点刚需）"
-                  className="min-w-[140px] flex-1 rounded-full border border-slate-200/80 bg-slate-50/80 px-3.5 py-1.5 text-sm font-medium text-slate-900 outline-none transition focus:border-[#5B8CFF] focus:bg-white dark:border-white/10 dark:bg-white/[0.05] dark:text-white dark:focus:bg-[#161922]"
+                  className="glass-input min-w-[140px] flex-1 rounded-full px-3.5 py-1.5 text-sm font-medium text-slate-900 outline-none dark:text-white"
                 />
 
-                <div className="flex items-center gap-1 rounded-full bg-slate-100/90 p-1 dark:bg-white/[0.06]">
+                <div className="flex items-center gap-1 rounded-full bg-slate-900/[0.045] p-1 dark:bg-white/[0.06]">
                   <span className="px-1.5 text-[11px] text-slate-500 dark:text-slate-400">
                     权重
                   </span>
@@ -161,7 +169,7 @@ export function DimensionEditorModal({
                         onClick={() => updateItem(idx, { weight: w.value })}
                         className={
                           active
-                            ? "rounded-full bg-[#14161A] px-2 py-0.5 text-[11px] font-medium text-white shadow-xs dark:bg-white dark:text-[#14161A]"
+                            ? "ink-pill-cta rounded-full px-2.5 py-0.5 text-[11px] font-medium"
                             : "rounded-full px-2 py-0.5 text-[11px] font-medium text-slate-600 transition hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
                         }
                       >
@@ -179,25 +187,27 @@ export function DimensionEditorModal({
                   value={dim.description}
                   onChange={(e) => updateItem(idx, { description: e.target.value })}
                   placeholder="描述该维度的具体评估侧重点，AI 将严格按此标准打分..."
-                  className="w-full rounded-xl border border-transparent bg-slate-50/90 px-3 py-1.5 text-xs text-slate-600 outline-none transition focus:border-[#5B8CFF]/50 focus:bg-white focus:text-slate-900 dark:bg-white/[0.04] dark:text-slate-300 dark:focus:bg-[#161922] dark:focus:text-white"
+                  className="glass-input w-full rounded-full px-3.5 py-1.5 text-xs text-slate-600 outline-none focus:text-slate-900 dark:text-slate-300 dark:focus:text-white"
                 />
               </div>
             </div>
           ))}
 
           {error ? (
-            <p className="rounded-xl bg-rose-50 px-3.5 py-2 text-xs font-medium text-rose-600 dark:bg-rose-500/10 dark:text-rose-300">
+            <p className="rounded-2xl bg-rose-500/10 px-4 py-2.5 text-xs font-medium text-rose-600 dark:text-rose-300">
               {error}
             </p>
           ) : null}
         </div>
 
+        <div className="glass-divider h-px w-full" />
+
         {/* Footer */}
-        <div className="relative flex flex-wrap items-center justify-between gap-3 border-t border-slate-200/70 bg-slate-50/70 px-6 py-4 dark:border-white/[0.08] dark:bg-white/[0.02]">
+        <div className="relative flex flex-wrap items-center justify-between gap-3 bg-white/35 px-6 py-4 dark:bg-white/[0.02]">
           <button
             type="button"
             onClick={handleReset}
-            className="inline-flex items-center gap-1.5 rounded-full border border-slate-200/80 bg-white px-3.5 py-2 text-xs font-medium text-slate-600 shadow-xs transition hover:border-slate-300 hover:text-slate-900 dark:border-white/10 dark:bg-white/[0.05] dark:text-slate-300 dark:hover:text-white"
+            className="glass-pill inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-medium text-slate-600 transition hover:text-slate-900 dark:text-slate-300 dark:hover:text-white"
           >
             <RotateCcw className="h-3.5 w-3.5" />
             恢复模板默认
@@ -207,14 +217,14 @@ export function DimensionEditorModal({
             <button
               type="button"
               onClick={onClose}
-              className="rounded-full px-4 py-2 text-xs font-medium text-slate-600 transition hover:bg-slate-200/60 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-white/10"
+              className="rounded-full px-4 py-2 text-xs font-medium text-slate-600 transition hover:bg-slate-900/[0.05] hover:text-slate-900 dark:text-slate-300 dark:hover:bg-white/10"
             >
               取消
             </button>
             <button
               type="button"
               onClick={handleSave}
-              className="rounded-full bg-[#14161A] px-5 py-2 text-xs font-medium text-white shadow-sm transition hover:bg-[#232730] active:scale-[0.98] dark:bg-white dark:text-[#14161A] dark:hover:bg-slate-100"
+              className="ink-pill-cta rounded-full px-5 py-2 text-xs font-medium active:scale-[0.98]"
             >
               保存六维配置
             </button>

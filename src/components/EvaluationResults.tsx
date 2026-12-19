@@ -7,9 +7,12 @@ import {
   Check,
   Compass,
   Copy,
+  Cpu,
   Lightbulb,
+  PenLine,
   RefreshCw,
   ShieldAlert,
+  SlidersHorizontal,
   Sparkles,
   TrendingUp,
 } from "lucide-react";
@@ -21,51 +24,52 @@ interface EvaluationResultsProps {
   report: EvaluationReport;
   onReEvaluate: () => void;
   onOpenSettings: () => void;
+  onOpenDimensions: () => void;
+  onToggleComposer: () => void;
   isEvaluating: boolean;
 }
 
-// Delicate pastel semantic surfaces matching the reference UI's tactile pastel cards
 const PASTEL_CARD_THEMES = [
   {
-    bg: "bg-[#F3F0FF]/85 dark:bg-[#2A2542]/55",
-    ring: "ring-[#7C6CF6]/40",
+    glass: "glass-pastel-violet",
+    ring: "ring-[#7C6CF6]/35",
     dot: "bg-[#7C6CF6]",
-    bar: "bg-[#7C6CF6]",
-    tagText: "text-[#5847D6] dark:text-[#B8AEFF]",
+    bar: "bg-gradient-to-r from-[#7C6CF6] to-[#9B8CFF]",
+    tagText: "text-[#5847D6] dark:text-[#C4BCFF]",
   },
   {
-    bg: "bg-[#EDF6FF]/90 dark:bg-[#1B2C42]/55",
-    ring: "ring-[#5B8CFF]/40",
+    glass: "glass-pastel-sky",
+    ring: "ring-[#5B8CFF]/35",
     dot: "bg-[#5B8CFF]",
-    bar: "bg-[#5B8CFF]",
-    tagText: "text-[#2B62D9] dark:text-[#8FB8FF]",
+    bar: "bg-gradient-to-r from-[#5B8CFF] to-[#79B4FF]",
+    tagText: "text-[#2B62D9] dark:text-[#96BEFF]",
   },
   {
-    bg: "bg-[#ECFBF2]/85 dark:bg-[#183329]/55",
-    ring: "ring-emerald-400/45",
+    glass: "glass-pastel-mint",
+    ring: "ring-emerald-400/40",
     dot: "bg-emerald-500",
-    bar: "bg-emerald-500",
+    bar: "bg-gradient-to-r from-emerald-500 to-teal-400",
     tagText: "text-emerald-700 dark:text-emerald-300",
   },
   {
-    bg: "bg-[#FFF6E8]/90 dark:bg-[#382B1B]/55",
-    ring: "ring-amber-400/45",
+    glass: "glass-pastel-peach",
+    ring: "ring-amber-400/40",
     dot: "bg-amber-500",
-    bar: "bg-amber-500",
+    bar: "bg-gradient-to-r from-amber-500 to-orange-400",
     tagText: "text-amber-700 dark:text-amber-300",
   },
   {
-    bg: "bg-[#EFF2FF]/90 dark:bg-[#222846]/55",
-    ring: "ring-indigo-400/45",
+    glass: "glass-pastel-iris",
+    ring: "ring-indigo-400/40",
     dot: "bg-indigo-500",
-    bar: "bg-indigo-500",
+    bar: "bg-gradient-to-r from-indigo-500 to-violet-400",
     tagText: "text-indigo-700 dark:text-indigo-300",
   },
   {
-    bg: "bg-[#FFF0F4]/90 dark:bg-[#3B212A]/55",
-    ring: "ring-rose-400/45",
+    glass: "glass-pastel-rose",
+    ring: "ring-rose-400/40",
     dot: "bg-rose-500",
-    bar: "bg-rose-500",
+    bar: "bg-gradient-to-r from-rose-500 to-pink-400",
     tagText: "text-rose-700 dark:text-rose-300",
   },
 ];
@@ -81,6 +85,8 @@ export function EvaluationResults({
   report,
   onReEvaluate,
   onOpenSettings,
+  onOpenDimensions,
+  onToggleComposer,
   isEvaluating,
 }: EvaluationResultsProps) {
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
@@ -113,75 +119,87 @@ export function EvaluationResults({
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {
-      // Clipboard fallback ignored silently
+      // Ignore clipboard failures
     }
   };
 
   return (
-    <div className="space-y-5 animate-fade-up">
-      {/* Top Report Header Strip */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-[22px] border border-slate-200/75 bg-white/90 px-5 py-3.5 shadow-[0_2px_12px_rgba(15,23,42,0.03)] dark:border-white/[0.08] dark:bg-[#161922]/90">
-        <div className="min-w-0 space-y-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <h2 className="truncate text-base font-semibold tracking-tight text-slate-900 dark:text-white">
-              {report.ideaTitle}
-            </h2>
-            <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-medium text-slate-600 dark:bg-white/[0.08] dark:text-slate-300">
-              {report.templateName}
-            </span>
+    <div className="space-y-5 pb-16 animate-fade-up">
+      {/* Top Frosted Summary Strip */}
+      <div className="glass-panel relative overflow-hidden rounded-[24px] px-5 py-4">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-12 -right-12 h-36 w-52 rounded-full bg-gradient-to-br from-[#6B8AFF]/22 via-[#7C6CF6]/14 to-transparent blur-2xl"
+        />
+        <div className="relative flex flex-wrap items-center justify-between gap-3">
+          <div className="min-w-0 space-y-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="truncate text-base font-semibold tracking-tight text-slate-900 dark:text-white">
+                {report.ideaTitle}
+              </h2>
+              <span className="glass-pill rounded-full px-2.5 py-0.5 text-[11px] font-medium text-slate-600 dark:text-slate-300">
+                {report.templateName}
+              </span>
+              <button
+                type="button"
+                onClick={onOpenSettings}
+                className="inline-flex items-center gap-1 rounded-full bg-[#5B8CFF]/12 px-2.5 py-0.5 text-[11px] font-medium text-[#3563DE] transition hover:bg-[#5B8CFF]/20 dark:bg-[#5B8CFF]/20 dark:text-[#96BEFF]"
+                title="点击查看或切换大模型"
+              >
+                <Sparkles className="h-3 w-3" />
+                {report.engine.label}
+              </button>
+            </div>
+            <p className="text-xs text-slate-600 dark:text-slate-300">
+              {report.oneLiner}
+            </p>
+          </div>
+
+          <div className="flex shrink-0 items-center gap-2">
             <button
               type="button"
-              onClick={onOpenSettings}
-              className="inline-flex items-center gap-1 rounded-full bg-[#EDF4FF] px-2.5 py-0.5 text-[11px] font-medium text-[#3D6BE3] transition hover:bg-[#DFEBFD] dark:bg-[#5B8CFF]/15 dark:text-[#8FB5FF]"
-              title="点击切换大模型"
+              onClick={handleCopyMarkdown}
+              className="glass-pill inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium text-slate-700 transition dark:text-slate-200"
             >
-              <Sparkles className="h-3 w-3" />
-              {report.engine.label}
+              {copied ? (
+                <>
+                  <Check className="h-3.5 w-3.5 text-emerald-500" />
+                  已复制报告
+                </>
+              ) : (
+                <>
+                  <Copy className="h-3.5 w-3.5" />
+                  复制 Markdown
+                </>
+              )}
+            </button>
+
+            <button
+              type="button"
+              disabled={isEvaluating}
+              onClick={onReEvaluate}
+              className="ink-pill-cta inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-medium disabled:opacity-50"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${isEvaluating ? "animate-spin" : ""}`} />
+              重新评估
             </button>
           </div>
-          <p className="text-xs text-slate-500 dark:text-slate-400">
-            {report.oneLiner}
-          </p>
-        </div>
-
-        <div className="flex shrink-0 items-center gap-2">
-          <button
-            type="button"
-            onClick={handleCopyMarkdown}
-            className="inline-flex items-center gap-1.5 rounded-full border border-slate-200/85 bg-white px-3.5 py-1.5 text-xs font-medium text-slate-700 shadow-2xs transition hover:border-slate-300 hover:bg-slate-50 dark:border-white/10 dark:bg-white/[0.05] dark:text-slate-200 dark:hover:bg-white/[0.09]"
-          >
-            {copied ? (
-              <>
-                <Check className="h-3.5 w-3.5 text-emerald-500" />
-                已复制报告
-              </>
-            ) : (
-              <>
-                <Copy className="h-3.5 w-3.5" />
-                复制 Markdown
-              </>
-            )}
-          </button>
-
-          <button
-            type="button"
-            disabled={isEvaluating}
-            onClick={onReEvaluate}
-            className="inline-flex items-center gap-1.5 rounded-full bg-[#14161A] px-3.5 py-1.5 text-xs font-medium text-white shadow-xs transition hover:bg-[#232730] disabled:opacity-50 dark:bg-white dark:text-[#14161A] dark:hover:bg-slate-100"
-          >
-            <RefreshCw className={`h-3.5 w-3.5 ${isEvaluating ? "animate-spin" : ""}`} />
-            重新评估
-          </button>
         </div>
       </div>
 
       {/* Main Radar + Inspector Bento Row */}
       <div className="grid gap-5 xl:grid-cols-12">
-        {/* Radar Visualization Surface */}
-        <div className="relative flex flex-col justify-between overflow-hidden rounded-[24px] border border-slate-200/75 bg-white p-5 shadow-[0_4px_24px_-8px_rgba(15,23,42,0.06)] xl:col-span-7 dark:border-white/[0.08] dark:bg-[#161922]">
-          <div className="flex flex-wrap items-center justify-between gap-2">
+        {/* Radar Frosted Glass Surface */}
+        <div className="glass-panel relative flex flex-col justify-between overflow-hidden rounded-[26px] p-5 xl:col-span-7">
+          {/* Soft prism light leak inspired by Image 6 */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -top-20 -right-14 h-56 w-56 rounded-full bg-gradient-to-br from-[#6EA2FF]/26 via-[#7C6CF6]/18 to-transparent blur-3xl"
+          />
+
+          <div className="relative flex flex-wrap items-center justify-between gap-2">
             <div>
-              <span className="text-[11px] font-medium tracking-wide text-slate-400 uppercase dark:text-slate-500">
+              <span className="text-[10.5px] font-medium tracking-wider text-slate-400 uppercase dark:text-slate-500">
                 Six-Axis Radar
               </span>
               <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
@@ -194,8 +212,8 @@ export function EvaluationResults({
               onClick={() => setShowBaseline((v) => !v)}
               className={
                 showBaseline
-                  ? "inline-flex items-center gap-1.5 rounded-full bg-[#14161A] px-3 py-1 text-[11px] font-medium text-white transition dark:bg-white dark:text-[#14161A]"
-                  : "inline-flex items-center gap-1.5 rounded-full border border-slate-200/80 bg-slate-50 px-3 py-1 text-[11px] font-medium text-slate-600 transition hover:bg-slate-100 dark:border-white/10 dark:bg-white/[0.05] dark:text-slate-300"
+                  ? "ink-pill-cta inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-medium"
+                  : "glass-pill inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-medium text-slate-600 dark:text-slate-300"
               }
             >
               <span className="inline-block h-1.5 w-1.5 rounded-full border border-current border-dashed" />
@@ -203,7 +221,7 @@ export function EvaluationResults({
             </button>
           </div>
 
-          <div className="my-1 flex flex-1 items-center justify-center">
+          <div className="relative my-1 flex flex-1 items-center justify-center">
             <RadarChart
               items={radarItems}
               activeIndex={activeIndex}
@@ -212,9 +230,9 @@ export function EvaluationResults({
             />
           </div>
 
-          {/* Strongest vs Bottleneck micro summary footer */}
-          <div className="grid gap-2.5 pt-2 sm:grid-cols-2">
-            <div className="flex items-center justify-between rounded-2xl bg-[#ECFBF2]/85 px-3.5 py-2.5 dark:bg-emerald-500/10">
+          {/* Strongest vs Bottleneck frosted pastel chips */}
+          <div className="relative grid gap-3 pt-2 sm:grid-cols-2">
+            <div className="glass-pastel-mint flex items-center justify-between rounded-2xl px-3.5 py-2.5">
               <div className="flex items-center gap-2">
                 <TrendingUp className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
                 <div>
@@ -226,12 +244,12 @@ export function EvaluationResults({
                   </div>
                 </div>
               </div>
-              <span className="rounded-full bg-white px-2.5 py-0.5 text-xs font-bold text-emerald-600 tabular-nums shadow-2xs dark:bg-[#161922] dark:text-emerald-400">
+              <span className="glass-pill rounded-full px-2.5 py-0.5 text-xs font-bold text-emerald-600 tabular-nums dark:text-emerald-300">
                 {strongest.score}
               </span>
             </div>
 
-            <div className="flex items-center justify-between rounded-2xl bg-[#FFF0F4]/90 px-3.5 py-2.5 dark:bg-rose-500/10">
+            <div className="glass-pastel-rose flex items-center justify-between rounded-2xl px-3.5 py-2.5">
               <div className="flex items-center gap-2">
                 <AlertTriangle className="h-4 w-4 text-rose-600 dark:text-rose-400" />
                 <div>
@@ -243,20 +261,19 @@ export function EvaluationResults({
                   </div>
                 </div>
               </div>
-              <span className="rounded-full bg-white px-2.5 py-0.5 text-xs font-bold text-rose-600 tabular-nums shadow-2xs dark:bg-[#161922] dark:text-rose-400">
+              <span className="glass-pill rounded-full px-2.5 py-0.5 text-xs font-bold text-rose-600 tabular-nums dark:text-rose-300">
                 {weakest.score}
               </span>
             </div>
           </div>
         </div>
 
-        {/* Right Inspector Column (Score + Meters + Summary) */}
-        <div className="flex flex-col justify-between gap-4 rounded-[24px] border border-slate-200/75 bg-[#F8F9FB]/90 p-5 shadow-[0_4px_24px_-8px_rgba(15,23,42,0.05)] xl:col-span-5 dark:border-white/[0.08] dark:bg-[#161922]/90">
-          {/* Score Hero Block */}
-          <div className="space-y-3">
+        {/* Right Frosted Inspector Column (Kintsugi Info Panel aesthetic) */}
+        <div className="glass-panel relative flex flex-col justify-between gap-4 overflow-hidden rounded-[26px] p-5 xl:col-span-5">
+          <div className="space-y-3.5">
             <div className="flex items-start justify-between gap-2">
               <div>
-                <span className="text-[11px] font-medium tracking-wide text-slate-400 uppercase dark:text-slate-500">
+                <span className="text-[10.5px] font-medium tracking-wider text-slate-400 uppercase dark:text-slate-500">
                   Composite Verdict
                 </span>
                 <div className="mt-1 flex items-baseline gap-1.5">
@@ -269,7 +286,7 @@ export function EvaluationResults({
                 </div>
               </div>
 
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#14161A] px-3 py-1.5 text-xs font-semibold text-white shadow-xs dark:bg-white dark:text-[#14161A]">
+              <span className="ink-pill-cta inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold">
                 <span className="flex h-4 w-4 items-center justify-center rounded-full bg-[#5B8CFF] text-[10px] font-bold text-white">
                   {report.tier}
                 </span>
@@ -277,11 +294,11 @@ export function EvaluationResults({
               </span>
             </div>
 
-            {/* Sleek tactile segmented bar (inspired by Kintsugi Info panel) */}
+            {/* Soft luminous progress bar */}
             <div className="space-y-1.5">
-              <div className="h-2 w-full overflow-hidden rounded-full bg-slate-200/80 dark:bg-white/[0.08]">
+              <div className="h-2 w-full overflow-hidden rounded-full bg-slate-900/[0.06] dark:bg-white/[0.08]">
                 <div
-                  className="h-full rounded-full bg-gradient-to-r from-[#5B8CFF] via-[#6F7DF8] to-[#7C6CF6] transition-all duration-700 ease-out"
+                  className="h-full rounded-full bg-gradient-to-r from-[#5B8CFF] via-[#6F7DF8] to-[#8C74FF] transition-all duration-700 ease-out"
                   style={{ width: `${report.overallScore}%` }}
                 />
               </div>
@@ -291,13 +308,15 @@ export function EvaluationResults({
               </div>
             </div>
 
-            <p className="rounded-2xl border border-slate-200/70 bg-white/90 p-3.5 text-xs leading-relaxed text-slate-600 dark:border-white/[0.06] dark:bg-white/[0.03] dark:text-slate-300">
+            <p className="glass-card-soft rounded-2xl p-3.5 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
               {report.executiveSummary}
             </p>
           </div>
 
+          <div className="glass-divider h-px w-full" />
+
           {/* 6-Axis Interactive Meter List */}
-          <div className="space-y-2.5 border-t border-slate-200/70 pt-4 dark:border-white/[0.08]">
+          <div className="space-y-2.5">
             <div className="flex items-center justify-between">
               <span className="text-xs font-semibold text-slate-800 dark:text-slate-200">
                 维度得分速览
@@ -307,7 +326,7 @@ export function EvaluationResults({
               </span>
             </div>
 
-            <div className="space-y-2">
+            <div className="space-y-1.5">
               {report.dimensions.map((dim, idx) => {
                 const theme = PASTEL_CARD_THEMES[idx % PASTEL_CARD_THEMES.length];
                 const isActive = activeIndex === idx;
@@ -318,10 +337,10 @@ export function EvaluationResults({
                     onMouseEnter={() => setActiveIndex(idx)}
                     onMouseLeave={() => setActiveIndex(null)}
                     onClick={() => setActiveIndex(isActive ? null : idx)}
-                    className={`w-full rounded-xl px-2.5 py-1.5 text-left transition ${
+                    className={`w-full rounded-2xl px-3 py-1.5 text-left transition ${
                       isActive
-                        ? "bg-white shadow-xs ring-1 ring-slate-200/90 dark:bg-white/[0.07] dark:ring-white/15"
-                        : "hover:bg-white/70 dark:hover:bg-white/[0.04]"
+                        ? "glass-pill"
+                        : "hover:bg-white/55 dark:hover:bg-white/[0.05]"
                     }`}
                   >
                     <div className="mb-1 flex items-center justify-between text-xs">
@@ -333,7 +352,7 @@ export function EvaluationResults({
                         {dim.score}
                       </span>
                     </div>
-                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-200/75 dark:bg-white/[0.08]">
+                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-900/[0.06] dark:bg-white/[0.08]">
                       <div
                         className={`h-full rounded-full transition-all duration-500 ${theme.bar}`}
                         style={{ width: `${dim.score}%` }}
@@ -347,8 +366,8 @@ export function EvaluationResults({
         </div>
       </div>
 
-      {/* Per-Dimension Deep Diagnosis Pastel Bento Cards */}
-      <section className="space-y-3">
+      {/* Per-Dimension Deep Diagnosis Translucent Frosted Pastel Cards (Image 3 style) */}
+      <section className="space-y-3.5">
         <div className="flex items-center justify-between px-1">
           <div>
             <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
@@ -370,13 +389,12 @@ export function EvaluationResults({
                 onMouseEnter={() => setActiveIndex(idx)}
                 onMouseLeave={() => setActiveIndex(null)}
                 onClick={() => setActiveIndex(isActive ? null : idx)}
-                className={`group cursor-pointer rounded-[22px] border border-black/[0.04] p-4 transition-all duration-200 dark:border-white/[0.07] ${theme.bg} ${
+                className={`group cursor-pointer rounded-[24px] p-4.5 transition-all duration-200 ${theme.glass} ${
                   isActive
-                    ? `-translate-y-0.5 shadow-md ring-2 ${theme.ring}`
-                    : "hover:-translate-y-0.5 hover:shadow-sm"
+                    ? `-translate-y-1 ring-2 ${theme.ring}`
+                    : "hover:-translate-y-0.5"
                 }`}
               >
-                {/* Card Header with raised pure white score pill */}
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
                     <span className={`h-2.5 w-2.5 rounded-full ${theme.dot}`} />
@@ -388,34 +406,31 @@ export function EvaluationResults({
                     </span>
                   </div>
 
-                  <span className="inline-flex items-center rounded-full bg-white px-2.5 py-0.5 text-xs font-bold text-slate-900 tabular-nums shadow-[0_1px_4px_rgba(15,23,42,0.06)] dark:bg-[#161922] dark:text-white">
+                  <span className="glass-pill inline-flex items-center rounded-full px-3 py-0.5 text-xs font-bold text-slate-900 tabular-nums dark:text-white">
                     {dim.score} 分
                   </span>
                 </div>
 
-                {/* Core Diagnosis */}
                 <p className="mt-2.5 text-[13px] leading-relaxed font-medium text-slate-800 dark:text-slate-100">
                   {dim.summary}
                 </p>
 
-                {/* Strength & Risk */}
                 <div className="mt-3 space-y-1.5 text-xs leading-relaxed">
                   <div className="flex items-start gap-2 text-slate-600 dark:text-slate-300">
-                    <span className="mt-0.5 shrink-0 rounded-md bg-white/85 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300">
+                    <span className="mt-0.5 shrink-0 rounded-full bg-white/80 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 shadow-2xs dark:bg-emerald-500/20 dark:text-emerald-300">
                       优势
                     </span>
                     <span>{dim.strength}</span>
                   </div>
                   <div className="flex items-start gap-2 text-slate-600 dark:text-slate-300">
-                    <span className="mt-0.5 shrink-0 rounded-md bg-white/85 px-1.5 py-0.5 text-[10px] font-semibold text-rose-700 dark:bg-rose-500/20 dark:text-rose-300">
+                    <span className="mt-0.5 shrink-0 rounded-full bg-white/80 px-2 py-0.5 text-[10px] font-semibold text-rose-700 shadow-2xs dark:bg-rose-500/20 dark:text-rose-300">
                       风险
                     </span>
                     <span>{dim.risk}</span>
                   </div>
                 </div>
 
-                {/* Concrete Actionable Advice Pill Surface */}
-                <div className="mt-3.5 rounded-2xl bg-white/85 px-3.5 py-2.5 text-xs leading-relaxed text-slate-700 shadow-[0_1px_3px_rgba(15,23,42,0.04)] dark:bg-[#141720]/85 dark:text-slate-200">
+                <div className="mt-3.5 rounded-2xl bg-white/75 px-3.5 py-2.5 text-xs leading-relaxed text-slate-700 shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_2px_10px_-4px_rgba(15,23,42,0.06)] backdrop-blur-md dark:bg-[#141720]/70 dark:text-slate-200">
                   <span className="mr-1.5 font-semibold text-[#4772E8] dark:text-[#86ADFF]">
                     建议动作 →
                   </span>
@@ -429,21 +444,18 @@ export function EvaluationResults({
 
       {/* Bottom Roadmap + Risks + Differentiation Bento */}
       <div className="grid gap-5 lg:grid-cols-12">
-        {/* 72h MVP Action Plan */}
-        <div className="rounded-[24px] border border-slate-200/75 bg-white p-5 shadow-[0_4px_24px_-8px_rgba(15,23,42,0.05)] lg:col-span-7 dark:border-white/[0.08] dark:bg-[#161922]">
-          <div className="mb-4 flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <div className="flex h-7 w-7 items-center justify-center rounded-xl bg-[#14161A] text-white dark:bg-white dark:text-[#14161A]">
-                <Compass className="h-3.5 w-3.5" />
-              </div>
-              <div>
-                <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
-                  72 小时 MVP 验证行动清单
-                </h3>
-                <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                  按投入产出比排序，优先验证风险最高的关键假设
-                </p>
-              </div>
+        <div className="glass-panel rounded-[26px] p-5 lg:col-span-7">
+          <div className="mb-4 flex items-center gap-2.5">
+            <div className="ink-pill-cta flex h-8 w-8 items-center justify-center rounded-2xl">
+              <Compass className="h-4 w-4" />
+            </div>
+            <div>
+              <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
+                72 小时 MVP 验证行动清单
+              </h3>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                按投入产出比排序，优先验证风险最高的关键假设
+              </p>
             </div>
           </div>
 
@@ -451,17 +463,17 @@ export function EvaluationResults({
             {report.actionPlan.map((step, i) => (
               <div
                 key={`${step.priority}-${i}`}
-                className="rounded-2xl border border-slate-200/70 bg-[#F8F9FB]/85 p-3.5 transition hover:bg-white dark:border-white/[0.06] dark:bg-white/[0.03] dark:hover:bg-white/[0.05]"
+                className="glass-card-soft rounded-2xl p-4 transition hover:-translate-y-0.5"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
                     <span
                       className={
                         step.priority === "P0"
-                          ? "rounded-full bg-[#14161A] px-2.5 py-0.5 text-[11px] font-semibold text-white dark:bg-white dark:text-[#14161A]"
+                          ? "ink-pill-cta rounded-full px-2.5 py-0.5 text-[11px] font-semibold"
                           : step.priority === "P1"
-                            ? "rounded-full bg-[#5B8CFF] px-2.5 py-0.5 text-[11px] font-semibold text-white"
-                            : "rounded-full bg-slate-200/90 px-2.5 py-0.5 text-[11px] font-semibold text-slate-700 dark:bg-white/10 dark:text-slate-300"
+                            ? "periwinkle-card rounded-full px-2.5 py-0.5 text-[11px] font-semibold text-white"
+                            : "glass-pill rounded-full px-2.5 py-0.5 text-[11px] font-semibold text-slate-700 dark:text-slate-200"
                       }
                     >
                       {step.priority}
@@ -471,7 +483,7 @@ export function EvaluationResults({
                     </h4>
                   </div>
 
-                  <span className="keycap rounded-lg border border-slate-200/90 bg-white px-2 py-0.5 text-[10px] font-medium text-slate-500 dark:border-white/10 dark:bg-[#1C202B] dark:text-slate-300">
+                  <span className="keycap rounded-lg px-2 py-0.5 text-[10px] font-medium text-slate-500 dark:text-slate-300">
                     {step.timeframe}
                   </span>
                 </div>
@@ -483,10 +495,8 @@ export function EvaluationResults({
           </div>
         </div>
 
-        {/* Highlights, Risks & Differentiation Angles */}
         <div className="flex flex-col gap-4 lg:col-span-5">
-          {/* Critical Risks */}
-          <div className="rounded-[24px] border border-slate-200/75 bg-white p-5 shadow-[0_4px_24px_-8px_rgba(15,23,42,0.05)] dark:border-white/[0.08] dark:bg-[#161922]">
+          <div className="glass-panel rounded-[26px] p-5">
             <div className="mb-3 flex items-center gap-2">
               <ShieldAlert className="h-4 w-4 text-rose-500" />
               <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
@@ -494,11 +504,11 @@ export function EvaluationResults({
               </h3>
             </div>
 
-            <div className="space-y-2">
+            <div className="space-y-2.5">
               {report.highlights.slice(0, 2).map((h, i) => (
                 <div
                   key={`hl-${i}`}
-                  className="flex items-start gap-2 rounded-xl bg-[#ECFBF2]/80 px-3 py-2 text-xs leading-relaxed text-slate-700 dark:bg-emerald-500/10 dark:text-slate-200"
+                  className="glass-pastel-mint flex items-start gap-2 rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed text-slate-700 dark:text-slate-200"
                 >
                   <span className="mt-0.5 shrink-0 font-bold text-emerald-600 dark:text-emerald-400">
                     +
@@ -509,7 +519,7 @@ export function EvaluationResults({
               {report.criticalRisks.slice(0, 2).map((r, i) => (
                 <div
                   key={`rk-${i}`}
-                  className="flex items-start gap-2 rounded-xl bg-[#FFF0F4]/85 px-3 py-2 text-xs leading-relaxed text-slate-700 dark:bg-rose-500/10 dark:text-slate-200"
+                  className="glass-pastel-rose flex items-start gap-2 rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed text-slate-700 dark:text-slate-200"
                 >
                   <span className="mt-0.5 shrink-0 font-bold text-rose-600 dark:text-rose-400">
                     !
@@ -520,19 +530,22 @@ export function EvaluationResults({
             </div>
           </div>
 
-          {/* Differentiation Angles */}
-          <div className="flex-1 rounded-[24px] border border-slate-200/75 bg-gradient-to-br from-[#F4F7FF] via-white to-[#F7F4FF] p-5 shadow-[0_4px_24px_-8px_rgba(15,23,42,0.05)] dark:border-white/[0.08] dark:from-[#1B2236] dark:via-[#161922] dark:to-[#211C33]">
-            <div className="mb-3 flex items-center gap-2">
-              <Lightbulb className="h-4 w-4 text-[#5B8CFF]" />
+          <div className="glass-pastel-iris relative flex-1 overflow-hidden rounded-[26px] p-5">
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -right-10 -bottom-10 h-32 w-32 rounded-full bg-[#5B8CFF]/20 blur-2xl"
+            />
+            <div className="relative mb-3 flex items-center gap-2">
+              <Lightbulb className="h-4 w-4 text-[#4C79F0] dark:text-[#8FB5FF]" />
               <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
                 差异化破局灵感
               </h3>
             </div>
-            <ul className="space-y-2.5">
+            <ul className="relative space-y-2.5">
               {report.differentiationIdeas.map((idea, i) => (
                 <li
                   key={`diff-${i}`}
-                  className="flex items-start gap-2 text-xs leading-relaxed text-slate-700 dark:text-slate-300"
+                  className="flex items-start gap-2 text-xs leading-relaxed text-slate-700 dark:text-slate-200"
                 >
                   <ArrowUpRight className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#5B8CFF]" />
                   <span>{idea}</span>
@@ -540,6 +553,66 @@ export function EvaluationResults({
               ))}
             </ul>
           </div>
+        </div>
+      </div>
+
+      {/* Floating Frosted Capsule Dock (Directly inspired by Reference Image 1) */}
+      <div className="pointer-events-none sticky bottom-3 z-20 flex justify-center">
+        <div className="glass-dock pointer-events-auto inline-flex items-center gap-1 rounded-full p-1.5">
+          <button
+            type="button"
+            onClick={onToggleComposer}
+            className="flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium text-slate-600 transition hover:bg-slate-900/[0.06] hover:text-slate-950 dark:text-slate-300 dark:hover:bg-white/10 dark:hover:text-white"
+            title="修改点子"
+          >
+            <PenLine className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline">修改点子</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={onOpenDimensions}
+            className="flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium text-slate-600 transition hover:bg-slate-900/[0.06] hover:text-slate-950 dark:text-slate-300 dark:hover:bg-white/10 dark:hover:text-white"
+            title="自定义六维"
+          >
+            <SlidersHorizontal className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline">调维度</span>
+          </button>
+
+          <button
+            type="button"
+            disabled={isEvaluating}
+            onClick={onReEvaluate}
+            className="ink-pill-cta flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium disabled:opacity-50"
+            title="重新评估"
+          >
+            <RefreshCw className={`h-3.5 w-3.5 ${isEvaluating ? "animate-spin" : ""}`} />
+            <span>重评</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={handleCopyMarkdown}
+            className="flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium text-slate-600 transition hover:bg-slate-900/[0.06] hover:text-slate-950 dark:text-slate-300 dark:hover:bg-white/10 dark:hover:text-white"
+            title="复制 Markdown 报告"
+          >
+            {copied ? (
+              <Check className="h-3.5 w-3.5 text-emerald-500" />
+            ) : (
+              <Copy className="h-3.5 w-3.5" />
+            )}
+            <span className="hidden sm:inline">{copied ? "已复制" : "复制"}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={onOpenSettings}
+            className="flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium text-slate-600 transition hover:bg-slate-900/[0.06] hover:text-slate-950 dark:text-slate-300 dark:hover:bg-white/10 dark:hover:text-white"
+            title="模型与 API 设置"
+          >
+            <Cpu className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline">模型</span>
+          </button>
         </div>
       </div>
     </div>

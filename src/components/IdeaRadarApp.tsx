@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
+  AlertCircle,
   ChevronDown,
   ChevronRight,
   ChevronUp,
@@ -17,7 +18,6 @@ import {
   Sun,
   Wand2,
   X,
-  AlertCircle,
 } from "lucide-react";
 import { DimensionEditorModal } from "@/components/DimensionEditorModal";
 import { EvaluationResults } from "@/components/EvaluationResults";
@@ -96,7 +96,6 @@ export function IdeaRadarApp() {
 
   const resultsRef = useRef<HTMLDivElement | null>(null);
 
-  // Hydrate persisted preferences & server status once
   useEffect(() => {
     setModelConfig(loadModelConfig());
     setCustomDimsMap(loadCustomDimensions());
@@ -177,6 +176,7 @@ export function IdeaRadarApp() {
     setMonetization(example.monetization);
     setStage(example.stage);
     setErrorMsg(null);
+    setShowKeyHintInError(false);
     setComposerExpanded(true);
   }, []);
 
@@ -184,6 +184,7 @@ export function IdeaRadarApp() {
     const trimmedDesc = description.trim();
     if (trimmedDesc.length < 10) {
       setErrorMsg("请至少输入 10 个字的产品点子描述，或点击上方「灵感示例」一键体验。");
+      setShowKeyHintInError(false);
       return;
     }
 
@@ -227,7 +228,12 @@ export function IdeaRadarApp() {
       if (!res.ok || !data.report) {
         setErrorMsg(data.error || "评估失败，请检查输入或模型配置后重试。");
         setShowKeyHintInError(
-          Boolean(data.rateLimited || data.code === "SERVER_KEY_MISSING" || res.status === 429 || res.status === 503),
+          Boolean(
+            data.rateLimited ||
+              data.code === "SERVER_KEY_MISSING" ||
+              res.status === 429 ||
+              res.status === 503,
+          ),
         );
         return;
       }
@@ -256,7 +262,6 @@ export function IdeaRadarApp() {
     modelConfig,
   ]);
 
-  // Global keyboard shortcuts (Cmd/Ctrl + Enter to evaluate, Cmd/Ctrl + E for dimensions, Cmd/Ctrl + K for model settings)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (!(e.metaKey || e.ctrlKey)) return;
@@ -309,12 +314,12 @@ export function IdeaRadarApp() {
   }, [modelConfig, serverStatus]);
 
   const renderSidebarContent = () => (
-    <div className="flex h-full flex-col justify-between p-4">
+    <div className="flex h-full flex-col justify-between p-4.5">
       <div className="space-y-6">
-        {/* Brand Header (Black squircle mark like Kintsugi reference) */}
+        {/* Brand Header */}
         <div className="flex items-center justify-between px-1">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-8 w-8 items-center justify-center rounded-[11px] bg-[#14161A] text-white shadow-xs dark:bg-white dark:text-[#14161A]">
+            <div className="ink-pill-cta flex h-8.5 w-8.5 items-center justify-center rounded-[12px]">
               <Hexagon className="h-4 w-4 stroke-[2.2]" />
             </div>
             <div>
@@ -322,11 +327,11 @@ export function IdeaRadarApp() {
                 <span className="text-sm font-bold tracking-tight text-slate-950 dark:text-white">
                   IdeaRadar
                 </span>
-                <span className="rounded-full bg-slate-200/80 px-1.5 py-0.5 text-[10px] font-semibold text-slate-600 dark:bg-white/10 dark:text-slate-300">
+                <span className="glass-pill rounded-full px-1.5 py-0.5 text-[10px] font-semibold text-slate-600 dark:text-slate-300">
                   6D
                 </span>
               </div>
-              <p className="text-[10.5px] text-slate-400 dark:text-slate-500">
+              <p className="text-[10.5px] text-slate-500/80 dark:text-slate-400">
                 AI 创意六维评估台
               </p>
             </div>
@@ -335,31 +340,30 @@ export function IdeaRadarApp() {
           <button
             type="button"
             onClick={() => setMobileMenuOpen(false)}
-            className="flex h-7 w-7 items-center justify-center rounded-full text-slate-500 hover:bg-slate-200/70 lg:hidden dark:text-slate-400 dark:hover:bg-white/10"
+            className="glass-pill flex h-7 w-7 items-center justify-center rounded-full text-slate-500 lg:hidden dark:text-slate-300"
             aria-label="关闭侧边栏"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        {/* Navigation Tree (Black active capsule + White selected sub-pill) */}
+        {/* Navigation Tree (Image 5 floating black active pill + frosted white selected sub-pill) */}
         <div className="space-y-2">
-          <div className="px-2 text-[11px] font-medium text-slate-400 dark:text-slate-500">
+          <div className="px-2 text-[11px] font-medium text-slate-400/90 dark:text-slate-500">
             评估框架
           </div>
 
-          <div className="flex items-center justify-between rounded-full bg-[#14161A] px-3.5 py-2 text-xs font-medium text-white shadow-sm dark:bg-white dark:text-[#14161A]">
+          <div className="ink-pill-cta flex items-center justify-between rounded-full px-3.5 py-2 text-xs font-medium">
             <span className="flex items-center gap-2">
               <FolderKanban className="h-3.5 w-3.5" />
               六维评分模板
             </span>
-            <span className="flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-white/15 px-1.5 text-[10px] font-semibold tabular-nums dark:bg-black/10">
+            <span className="flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-white/18 px-1.5 text-[10px] font-semibold tabular-nums dark:bg-black/12">
               {TEMPLATE_PRESETS.length}
             </span>
           </div>
 
-          {/* Nested template pills with delicate vertical tree rail */}
-          <div className="ml-4 space-y-1 border-l border-slate-200/90 pl-3 pt-1 dark:border-white/10">
+          <div className="ml-4 space-y-1.5 border-l border-slate-400/20 pl-3 pt-1 dark:border-white/10">
             {TEMPLATE_PRESETS.map((preset) => {
               const active = preset.id === templateId;
               const hasCustom = Boolean(customDimsMap[preset.id]);
@@ -373,8 +377,8 @@ export function IdeaRadarApp() {
                   }}
                   className={
                     active
-                      ? "flex w-full items-center justify-between rounded-full bg-white px-3 py-1.5 text-left text-xs font-semibold text-slate-950 shadow-[0_2px_10px_rgba(15,23,42,0.06)] transition dark:bg-white/[0.11] dark:text-white"
-                      : "flex w-full items-center justify-between rounded-full px-3 py-1.5 text-left text-xs font-medium text-slate-500 transition hover:bg-white/60 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-white/[0.05] dark:hover:text-white"
+                      ? "glass-pill flex w-full items-center justify-between rounded-full px-3.5 py-1.5 text-left text-xs font-semibold text-slate-950 transition dark:text-white"
+                      : "flex w-full items-center justify-between rounded-full px-3.5 py-1.5 text-left text-xs font-medium text-slate-500 transition hover:bg-white/50 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-white/[0.06] dark:hover:text-white"
                   }
                 >
                   <span className="truncate">{preset.name}</span>
@@ -390,10 +394,10 @@ export function IdeaRadarApp() {
           </div>
         </div>
 
-        {/* Active 6 Dimensions Live Pill List */}
+        {/* Active 6 Dimensions Glass Chip Box */}
         <div className="space-y-2">
           <div className="flex items-center justify-between px-2">
-            <span className="text-[11px] font-medium text-slate-400 dark:text-slate-500">
+            <span className="text-[11px] font-medium text-slate-400/90 dark:text-slate-500">
               当前六个维度
             </span>
             <button
@@ -402,20 +406,20 @@ export function IdeaRadarApp() {
                 setDimModalOpen(true);
                 setMobileMenuOpen(false);
               }}
-              className="text-[11px] font-medium text-[#4A78F0] hover:underline dark:text-[#84ABFF]"
+              className="text-[11px] font-medium text-[#4674EB] hover:underline dark:text-[#8FB5FF]"
             >
               编辑
             </button>
           </div>
 
-          <div className="rounded-2xl border border-slate-200/70 bg-white/75 p-2.5 dark:border-white/[0.07] dark:bg-white/[0.03]">
+          <div className="glass-card-soft rounded-[20px] p-2.5">
             <div className="grid grid-cols-2 gap-1.5">
               {activeDimensions.map((dim, idx) => (
                 <button
                   key={dim.id}
                   type="button"
                   onClick={() => setDimModalOpen(true)}
-                  className="flex items-center gap-1.5 truncate rounded-xl bg-slate-50/90 px-2 py-1.5 text-left text-[11px] font-medium text-slate-700 transition hover:bg-white hover:shadow-2xs dark:bg-white/[0.04] dark:text-slate-200 dark:hover:bg-white/[0.08]"
+                  className="flex items-center gap-1.5 truncate rounded-full bg-white/65 px-2.5 py-1.5 text-left text-[11px] font-medium text-slate-700 transition hover:bg-white hover:shadow-xs dark:bg-white/[0.05] dark:text-slate-200 dark:hover:bg-white/[0.10]"
                   title={`${dim.name}（权重 ${dim.weight}×）：${dim.description}`}
                 >
                   <span
@@ -428,9 +432,9 @@ export function IdeaRadarApp() {
           </div>
         </div>
 
-        {/* Tactile Shortcuts / Tools (Inspired by Reference Image 1 keycap menu) */}
+        {/* Tactile Frosted Menu Items + Keycaps (Image 1) */}
         <div className="space-y-1">
-          <div className="px-2 pb-1 text-[11px] font-medium text-slate-400 dark:text-slate-500">
+          <div className="px-2 pb-1 text-[11px] font-medium text-slate-400/90 dark:text-slate-500">
             工作台工具
           </div>
 
@@ -440,17 +444,17 @@ export function IdeaRadarApp() {
               setDimModalOpen(true);
               setMobileMenuOpen(false);
             }}
-            className="flex w-full items-center justify-between rounded-xl px-2.5 py-2 text-xs font-medium text-slate-600 transition hover:bg-white/80 hover:text-slate-950 dark:text-slate-300 dark:hover:bg-white/[0.06] dark:hover:text-white"
+            className="flex w-full items-center justify-between rounded-2xl px-3 py-2 text-xs font-medium text-slate-600 transition hover:bg-white/65 hover:text-slate-950 hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.9)] dark:text-slate-300 dark:hover:bg-white/[0.07] dark:hover:text-white"
           >
             <span className="flex items-center gap-2">
               <SlidersHorizontal className="h-3.5 w-3.5 text-slate-400" />
               自定义维度
             </span>
             <span className="flex items-center gap-1">
-              <kbd className="keycap rounded-md border border-slate-200/90 bg-white px-1.5 py-0.5 font-sans text-[10px] text-slate-400 dark:border-white/10 dark:bg-white/[0.06]">
+              <kbd className="keycap rounded-md px-1.5 py-0.5 font-sans text-[10px] text-slate-500 dark:text-slate-300">
                 ⌘
               </kbd>
-              <kbd className="keycap rounded-md border border-slate-200/90 bg-white px-1.5 py-0.5 font-sans text-[10px] text-slate-400 dark:border-white/10 dark:bg-white/[0.06]">
+              <kbd className="keycap rounded-md px-1.5 py-0.5 font-sans text-[10px] text-slate-500 dark:text-slate-300">
                 E
               </kbd>
             </span>
@@ -462,17 +466,17 @@ export function IdeaRadarApp() {
               setModelModalOpen(true);
               setMobileMenuOpen(false);
             }}
-            className="flex w-full items-center justify-between rounded-xl px-2.5 py-2 text-xs font-medium text-slate-600 transition hover:bg-white/80 hover:text-slate-950 dark:text-slate-300 dark:hover:bg-white/[0.06] dark:hover:text-white"
+            className="flex w-full items-center justify-between rounded-2xl px-3 py-2 text-xs font-medium text-slate-600 transition hover:bg-white/65 hover:text-slate-950 hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.9)] dark:text-slate-300 dark:hover:bg-white/[0.07] dark:hover:text-white"
           >
             <span className="flex items-center gap-2">
               <Cpu className="h-3.5 w-3.5 text-slate-400" />
               模型与 API
             </span>
             <span className="flex items-center gap-1">
-              <kbd className="keycap rounded-md border border-slate-200/90 bg-white px-1.5 py-0.5 font-sans text-[10px] text-slate-400 dark:border-white/10 dark:bg-white/[0.06]">
+              <kbd className="keycap rounded-md px-1.5 py-0.5 font-sans text-[10px] text-slate-500 dark:text-slate-300">
                 ⌘
               </kbd>
-              <kbd className="keycap rounded-md border border-slate-200/90 bg-white px-1.5 py-0.5 font-sans text-[10px] text-slate-400 dark:border-white/10 dark:bg-white/[0.06]">
+              <kbd className="keycap rounded-md px-1.5 py-0.5 font-sans text-[10px] text-slate-500 dark:text-slate-300">
                 K
               </kbd>
             </span>
@@ -480,36 +484,38 @@ export function IdeaRadarApp() {
         </div>
       </div>
 
-      {/* Sidebar Bottom: Engine Card & Theme Toggle */}
-      <div className="mt-6 space-y-2.5 border-t border-slate-200/75 pt-4 dark:border-white/[0.07]">
+      {/* Sidebar Bottom: Engine Glass Pill & Theme Switch */}
+      <div className="mt-6 space-y-2.5 pt-4">
+        <div className="glass-divider mb-3 h-px w-full" />
+
         <button
           type="button"
           onClick={() => {
             setModelModalOpen(true);
             setMobileMenuOpen(false);
           }}
-          className="flex w-full items-center justify-between rounded-2xl border border-slate-200/80 bg-white/90 px-3 py-2.5 text-left shadow-2xs transition hover:border-slate-300 dark:border-white/[0.08] dark:bg-white/[0.04] dark:hover:border-white/15"
+          className="glass-card-soft flex w-full items-center justify-between rounded-2xl px-3.5 py-2.5 text-left transition hover:-translate-y-0.5"
         >
           <div className="min-w-0">
             <div className="flex items-center gap-1.5">
               <span
                 className={`h-2 w-2 shrink-0 rounded-full ${
-                  engineBadge.isLive ? "bg-emerald-500" : "bg-[#5B8CFF]"
+                  engineBadge.isLive ? "bg-emerald-500" : "bg-amber-500"
                 }`}
               />
               <span className="truncate text-xs font-semibold text-slate-900 dark:text-white">
                 {engineBadge.label}
               </span>
             </div>
-            <p className="mt-0.5 truncate pl-3.5 text-[10.5px] text-slate-400 dark:text-slate-500">
+            <p className="mt-0.5 truncate pl-3.5 text-[10.5px] text-slate-500 dark:text-slate-400">
               {engineBadge.sub}
             </p>
           </div>
           <ChevronRight className="h-3.5 w-3.5 shrink-0 text-slate-400" />
         </button>
 
-        {/* Segmented Light / Dark Mode Pill */}
-        <div className="grid grid-cols-2 gap-1 rounded-full bg-slate-200/65 p-1 dark:bg-white/[0.06]">
+        {/* Segmented Glass Light / Dark Mode Switch */}
+        <div className="grid grid-cols-2 gap-1 rounded-full bg-slate-900/[0.045] p-1 dark:bg-white/[0.06]">
           <button
             type="button"
             onClick={() => {
@@ -517,7 +523,7 @@ export function IdeaRadarApp() {
             }}
             className={
               !isDark
-                ? "flex items-center justify-center gap-1.5 rounded-full bg-white py-1.5 text-[11px] font-semibold text-slate-900 shadow-2xs"
+                ? "glass-pill flex items-center justify-center gap-1.5 rounded-full py-1.5 text-[11px] font-semibold text-slate-900"
                 : "flex items-center justify-center gap-1.5 rounded-full py-1.5 text-[11px] font-medium text-slate-400 transition hover:text-white"
             }
           >
@@ -531,7 +537,7 @@ export function IdeaRadarApp() {
             }}
             className={
               isDark
-                ? "flex items-center justify-center gap-1.5 rounded-full bg-[#1C202B] py-1.5 text-[11px] font-semibold text-white shadow-2xs"
+                ? "glass-pill flex items-center justify-center gap-1.5 rounded-full py-1.5 text-[11px] font-semibold text-white"
                 : "flex items-center justify-center gap-1.5 rounded-full py-1.5 text-[11px] font-medium text-slate-500 transition hover:text-slate-900"
             }
           >
@@ -544,22 +550,22 @@ export function IdeaRadarApp() {
   );
 
   return (
-    <div className="min-h-screen p-2.5 sm:p-4 lg:p-6">
-      {/* Main Floating App Shell (Reference Images 2, 3, 5) */}
-      <div className="app-shell-shadow mx-auto flex min-h-[calc(100vh-3rem)] max-w-[1400px] overflow-hidden rounded-[26px] border border-white/80 bg-white/90 backdrop-blur-xl dark:border-white/[0.08] dark:bg-[#12141C]/92">
-        {/* Desktop Sidebar Rail */}
-        <aside className="hidden w-[260px] shrink-0 border-r border-slate-200/70 bg-[#F4F6F9]/92 lg:block dark:border-white/[0.07] dark:bg-[#0F1118]/92">
+    <div className="min-h-screen p-3 sm:p-5 lg:p-6">
+      {/* Detached Floating Glass Layout (Echoing Reference Images 2, 5, 6) */}
+      <div className="mx-auto flex min-h-[calc(100vh-3rem)] max-w-[1420px] gap-4">
+        {/* Desktop Floating Frosted Sidebar */}
+        <aside className="glass-sidebar hidden w-[264px] shrink-0 rounded-[28px] lg:block">
           {renderSidebarContent()}
         </aside>
 
         {/* Mobile Drawer Sidebar */}
         {mobileMenuOpen ? (
           <div
-            className="fixed inset-0 z-40 flex bg-slate-900/25 backdrop-blur-xs lg:hidden dark:bg-black/60"
+            className="fixed inset-0 z-40 flex bg-slate-900/20 backdrop-blur-md lg:hidden dark:bg-black/60"
             onClick={() => setMobileMenuOpen(false)}
           >
             <aside
-              className="h-full w-[276px] max-w-[82vw] border-r border-slate-200/80 bg-[#F4F6F9] shadow-2xl dark:border-white/10 dark:bg-[#101219]"
+              className="frosted-modal h-full w-[280px] max-w-[84vw] rounded-r-[28px]"
               onClick={(e) => e.stopPropagation()}
             >
               {renderSidebarContent()}
@@ -567,15 +573,21 @@ export function IdeaRadarApp() {
           </div>
         ) : null}
 
-        {/* Main Center Workspace */}
-        <main className="flex min-w-0 flex-1 flex-col bg-white/95 dark:bg-[#13161F]/95">
-          {/* Top Minimal Breadcrumb & Controls Header */}
-          <header className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200/65 px-5 py-3.5 sm:px-7 dark:border-white/[0.07]">
+        {/* Main Floating Frosted Glass Workspace Shell */}
+        <main className="glass-shell relative flex min-w-0 flex-1 flex-col overflow-hidden rounded-[28px]">
+          {/* Subtle atmospheric prism light behind the workspace glass (Image 6 signature) */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -top-28 right-12 h-72 w-96 rounded-full bg-gradient-to-br from-[#709EFF]/24 via-[#8B7BFF]/16 to-cyan-200/18 blur-3xl dark:from-[#5B8CFF]/14 dark:via-[#7C6CF6]/12 dark:to-transparent"
+          />
+
+          {/* Top Translucent Header Bar */}
+          <header className="relative flex flex-wrap items-center justify-between gap-3 px-5 py-4 sm:px-7">
             <div className="flex items-center gap-2.5 text-xs">
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen(true)}
-                className="flex h-8 w-8 items-center justify-center rounded-full border border-slate-200/80 bg-white text-slate-600 lg:hidden dark:border-white/10 dark:bg-white/[0.05] dark:text-slate-300"
+                className="glass-pill flex h-8 w-8 items-center justify-center rounded-full text-slate-600 lg:hidden dark:text-slate-300"
                 aria-label="打开菜单"
               >
                 <Menu className="h-4 w-4" />
@@ -590,7 +602,7 @@ export function IdeaRadarApp() {
                 {currentTemplate.name}
               </span>
               {isCustomized ? (
-                <span className="rounded-full bg-[#EDF4FF] px-2 py-0.5 text-[10.5px] font-semibold text-[#3C6AE5] dark:bg-[#5B8CFF]/15 dark:text-[#8FB5FF]">
+                <span className="rounded-full bg-[#5B8CFF]/12 px-2.5 py-0.5 text-[10.5px] font-semibold text-[#3C6AE5] dark:bg-[#5B8CFF]/20 dark:text-[#96BEFF]">
                   已自定义六维
                 </span>
               ) : null}
@@ -600,7 +612,7 @@ export function IdeaRadarApp() {
               <button
                 type="button"
                 onClick={() => setDimModalOpen(true)}
-                className="inline-flex items-center gap-1.5 rounded-full border border-slate-200/85 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 shadow-2xs transition hover:border-slate-300 hover:bg-slate-50 dark:border-white/10 dark:bg-white/[0.05] dark:text-slate-200 dark:hover:bg-white/[0.09]"
+                className="glass-pill inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium text-slate-700 transition dark:text-slate-200"
               >
                 <SlidersHorizontal className="h-3.5 w-3.5 text-slate-500 dark:text-slate-400" />
                 <span>自定义维度</span>
@@ -609,21 +621,23 @@ export function IdeaRadarApp() {
               <button
                 type="button"
                 onClick={() => setModelModalOpen(true)}
-                className="inline-flex items-center gap-1.5 rounded-full border border-slate-200/85 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 shadow-2xs transition hover:border-slate-300 hover:bg-slate-50 dark:border-white/10 dark:bg-white/[0.05] dark:text-slate-200 dark:hover:bg-white/[0.09]"
+                className="glass-pill inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium text-slate-700 transition dark:text-slate-200"
               >
                 <span
                   className={`h-2 w-2 rounded-full ${
-                    engineBadge.isLive ? "bg-emerald-500" : "bg-[#5B8CFF]"
+                    engineBadge.isLive ? "bg-emerald-500" : "bg-amber-500"
                   }`}
                 />
-                <span className="max-w-[120px] truncate">{engineBadge.label}</span>
+                <span className="max-w-[145px] truncate">{engineBadge.label}</span>
               </button>
             </div>
           </header>
 
+          <div className="glass-divider h-px w-full" />
+
           {/* Scrollable Workspace Body */}
-          <div className="flex-1 space-y-6 overflow-y-auto px-5 py-6 sm:px-7">
-            {/* Hero Title & Stage Filter Strip */}
+          <div className="relative flex-1 space-y-6 overflow-y-auto px-5 py-6 sm:px-7">
+            {/* Hero Title Row */}
             <div className="flex flex-wrap items-end justify-between gap-4">
               <div>
                 <h1 className="text-xl font-bold tracking-tight text-slate-950 sm:text-2xl dark:text-white">
@@ -638,7 +652,7 @@ export function IdeaRadarApp() {
                 <button
                   type="button"
                   onClick={() => setComposerExpanded((v) => !v)}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-slate-200/85 bg-slate-50 px-3.5 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-100 dark:border-white/10 dark:bg-white/[0.05] dark:text-slate-200 dark:hover:bg-white/[0.09]"
+                  className="glass-pill inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-medium text-slate-700 transition dark:text-slate-200"
                 >
                   {composerExpanded ? (
                     <>
@@ -655,22 +669,22 @@ export function IdeaRadarApp() {
               ) : null}
             </div>
 
-            {/* Idea Input Composer Surface */}
+            {/* Frosted Idea Input Composer */}
             {composerExpanded ? (
-              <section className="space-y-4 rounded-[24px] border border-slate-200/75 bg-[#F8F9FB]/85 p-4 shadow-[0_2px_16px_-6px_rgba(15,23,42,0.04)] sm:p-5 dark:border-white/[0.08] dark:bg-[#171A24]/90">
-                {/* Quick Inspiration Bento Cards (Echoing Reference Image 2 folder grid + periwinkle active card) */}
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between">
+              <section className="glass-panel space-y-4.5 rounded-[26px] p-4.5 sm:p-5.5">
+                {/* Kintsugi-Style Frosted Folder Example Grid (Reference Image 2) */}
+                <div className="space-y-2.5">
+                  <div className="flex items-center justify-between px-0.5">
                     <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-500 dark:text-slate-400">
                       <Wand2 className="h-3.5 w-3.5 text-[#5B8CFF]" />
                       一键填入灵感示例
                     </span>
                     <span className="text-[11px] text-slate-400 dark:text-slate-500">
-                      点击卡片即可体验完整评分
+                      点击卡片即可体验真实大模型评分
                     </span>
                   </div>
 
-                  <div className="grid gap-2.5 sm:grid-cols-2 xl:grid-cols-4">
+                  <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
                     {EXAMPLE_IDEAS.map((ex) => {
                       const active = selectedExampleId === ex.id;
                       return (
@@ -680,30 +694,42 @@ export function IdeaRadarApp() {
                           onClick={() => applyExample(ex)}
                           className={
                             active
-                              ? "periwinkle-card group rounded-2xl p-3.5 text-left text-white transition"
-                              : "group rounded-2xl border border-slate-200/80 bg-white p-3.5 text-left shadow-[0_1px_4px_rgba(15,23,42,0.03)] transition hover:-translate-y-0.5 hover:border-[#5B8CFF]/40 hover:shadow-sm dark:border-white/[0.07] dark:bg-[#1C202B] dark:hover:border-[#5B8CFF]/40"
+                              ? "periwinkle-card group relative overflow-hidden rounded-[22px] p-4 text-left text-white transition"
+                              : "glass-card-soft group relative overflow-hidden rounded-[22px] p-4 text-left transition hover:-translate-y-0.5"
                           }
                         >
-                          <div className="flex items-center justify-between gap-2">
+                          {/* Subtle layered folder-tab visual sheen (Image 2 folder feel) */}
+                          <div
+                            aria-hidden="true"
+                            className={`mb-2.5 flex items-center justify-between`}
+                          >
                             <span
                               className={
                                 active
-                                  ? "rounded-full bg-white/20 px-2 py-0.5 text-[10px] font-medium text-white"
-                                  : "rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-500 dark:bg-white/[0.07] dark:text-slate-400"
+                                  ? "rounded-full bg-white/22 px-2.5 py-0.5 text-[10px] font-semibold text-white backdrop-blur-xs"
+                                  : "rounded-full bg-slate-900/[0.045] px-2.5 py-0.5 text-[10px] font-medium text-slate-500 dark:bg-white/[0.08] dark:text-slate-300"
                               }
                             >
                               {ex.tag}
                             </span>
+                            <span
+                              className={`h-1.5 w-8 rounded-full ${
+                                active
+                                  ? "bg-white/35"
+                                  : "bg-slate-900/[0.06] dark:bg-white/10"
+                              }`}
+                            />
                           </div>
+
                           <div
-                            className={`mt-2 line-clamp-1 text-xs font-semibold ${
+                            className={`line-clamp-1 text-xs font-semibold ${
                               active ? "text-white" : "text-slate-900 dark:text-white"
                             }`}
                           >
                             {ex.title}
                           </div>
                           <p
-                            className={`mt-1 line-clamp-2 text-[11px] leading-relaxed ${
+                            className={`mt-1.5 line-clamp-2 text-[11px] leading-relaxed ${
                               active
                                 ? "text-white/85"
                                 : "text-slate-500 dark:text-slate-400"
@@ -717,8 +743,8 @@ export function IdeaRadarApp() {
                   </div>
                 </div>
 
-                {/* Main Input Form Card */}
-                <div className="space-y-3.5 rounded-[20px] border border-slate-200/80 bg-white p-4 shadow-[0_2px_12px_-4px_rgba(15,23,42,0.04)] dark:border-white/[0.08] dark:bg-[#13161F]">
+                {/* Inner Translucent Composer Surface (Zero Hard Wire Border) */}
+                <div className="glass-card-soft space-y-3.5 rounded-[22px] p-4.5">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <input
                       type="text"
@@ -732,8 +758,8 @@ export function IdeaRadarApp() {
                       className="min-w-[220px] flex-1 bg-transparent text-sm font-semibold text-slate-950 placeholder:font-normal placeholder:text-slate-400 outline-none dark:text-white dark:placeholder:text-slate-500"
                     />
 
-                    {/* Stage pill bar (Black active pill like Reference Image 3) */}
-                    <div className="flex items-center gap-1 rounded-full bg-slate-100/90 p-1 dark:bg-white/[0.06]">
+                    {/* Stage pill bar (Black active pill like Image 3) */}
+                    <div className="flex items-center gap-1 rounded-full bg-slate-900/[0.045] p-1 dark:bg-white/[0.06]">
                       {STAGE_OPTIONS.map((opt) => {
                         const active = stage === opt.value;
                         return (
@@ -743,7 +769,7 @@ export function IdeaRadarApp() {
                             onClick={() => setStage(opt.value)}
                             className={
                               active
-                                ? "rounded-full bg-[#14161A] px-3 py-1 text-[11px] font-semibold text-white shadow-2xs dark:bg-white dark:text-[#14161A]"
+                                ? "ink-pill-cta rounded-full px-3 py-1 text-[11px] font-semibold"
                                 : "rounded-full px-3 py-1 text-[11px] font-medium text-slate-500 transition hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
                             }
                           >
@@ -754,7 +780,7 @@ export function IdeaRadarApp() {
                     </div>
                   </div>
 
-                  <div className="h-px bg-slate-100 dark:bg-white/[0.06]" />
+                  <div className="glass-divider h-px w-full" />
 
                   <div className="relative">
                     <textarea
@@ -769,12 +795,12 @@ export function IdeaRadarApp() {
                       placeholder="详细描述你的产品点子：它帮谁解决什么具体痛点？AI 在核心体验中负责什么？用户最终会拿到什么交付物？描述越具体，六维评分和建议越犀利……"
                       className="w-full resize-y bg-transparent pb-4 text-[13.5px] leading-relaxed text-slate-800 placeholder:text-slate-400 outline-none dark:text-slate-100 dark:placeholder:text-slate-500"
                     />
-                    <span className="pointer-events-none absolute right-0 bottom-0 text-[10.5px] text-slate-400 tabular-nums dark:text-slate-500">
+                    <span className="pointer-events-none absolute right-5 bottom-0.5 text-[10.5px] text-slate-400 tabular-nums dark:text-slate-500">
                       {description.length} / 1500
                     </span>
                   </div>
 
-                  {/* Optional context pills */}
+                  {/* Soft Misty Pill Inputs (Image 6 style) */}
                   <div className="grid gap-2.5 sm:grid-cols-2">
                     <input
                       type="text"
@@ -782,7 +808,7 @@ export function IdeaRadarApp() {
                       value={targetAudience}
                       onChange={(e) => setTargetAudience(e.target.value)}
                       placeholder="目标用户（选填，如：中文知识博主、独立游戏开发者）"
-                      className="rounded-full border border-slate-200/80 bg-slate-50/85 px-4 py-2 text-xs text-slate-800 placeholder:text-slate-400 outline-none transition focus:border-[#5B8CFF]/70 focus:bg-white dark:border-white/[0.08] dark:bg-white/[0.04] dark:text-slate-200 dark:focus:bg-[#191D28]"
+                      className="glass-input rounded-full px-4 py-2 text-xs text-slate-800 placeholder:text-slate-400 outline-none dark:text-slate-200 dark:placeholder:text-slate-500"
                     />
                     <input
                       type="text"
@@ -790,22 +816,22 @@ export function IdeaRadarApp() {
                       value={monetization}
                       onChange={(e) => setMonetization(e.target.value)}
                       placeholder="变现设想（选填，如：39元/月订阅、按次点数包）"
-                      className="rounded-full border border-slate-200/80 bg-slate-50/85 px-4 py-2 text-xs text-slate-800 placeholder:text-slate-400 outline-none transition focus:border-[#5B8CFF]/70 focus:bg-white dark:border-white/[0.08] dark:bg-white/[0.04] dark:text-slate-200 dark:focus:bg-[#191D28]"
+                      className="glass-input rounded-full px-4 py-2 text-xs text-slate-800 placeholder:text-slate-400 outline-none dark:text-slate-200 dark:placeholder:text-slate-500"
                     />
                   </div>
 
                   {/* Error alert */}
                   {errorMsg ? (
-                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-600 dark:bg-rose-500/12 dark:text-rose-300">
+                    <div className="glass-pastel-rose flex flex-wrap items-center justify-between gap-2 rounded-2xl px-4 py-2.5 text-xs font-medium text-rose-700 dark:text-rose-200">
                       <div className="flex items-start gap-2">
-                        <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                        <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600 dark:text-rose-300" />
                         <span>{errorMsg}</span>
                       </div>
                       {showKeyHintInError ? (
                         <button
                           type="button"
                           onClick={() => setModelModalOpen(true)}
-                          className="shrink-0 rounded-full bg-rose-600 px-3 py-1 text-[11px] font-semibold text-white transition hover:bg-rose-700 dark:bg-rose-500 dark:hover:bg-rose-400"
+                          className="ink-pill-cta shrink-0 rounded-full px-3.5 py-1 text-[11px] font-semibold"
                         >
                           配置自己的 API Key →
                         </button>
@@ -821,7 +847,7 @@ export function IdeaRadarApp() {
                           key={d.id}
                           type="button"
                           onClick={() => setDimModalOpen(true)}
-                          className="inline-flex items-center gap-1.5 rounded-full border border-slate-200/80 bg-slate-50/90 px-2.5 py-1 text-[11px] font-medium text-slate-600 transition hover:border-[#5B8CFF]/50 hover:bg-white hover:text-slate-900 dark:border-white/[0.08] dark:bg-white/[0.04] dark:text-slate-300 dark:hover:text-white"
+                          className="glass-pill inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-medium text-slate-600 transition hover:text-slate-950 dark:text-slate-300 dark:hover:text-white"
                           title="点击自定义该维度"
                         >
                           <span
@@ -832,12 +858,11 @@ export function IdeaRadarApp() {
                       ))}
                     </div>
 
-                    {/* Jet-Black Primary Pill CTA (Reference Images 2 & 6) */}
                     <button
                       type="button"
                       disabled={isEvaluating}
                       onClick={() => void runEvaluation()}
-                      className="inline-flex items-center gap-2 rounded-full bg-[#14161A] px-5 py-2.5 text-xs font-semibold text-white shadow-[0_6px_20px_-6px_rgba(15,23,42,0.45)] transition hover:bg-[#232732] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-65 dark:bg-white dark:text-[#14161A] dark:hover:bg-slate-100"
+                      className="ink-pill-cta inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-xs font-semibold active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-65"
                     >
                       {isEvaluating ? (
                         <>
@@ -846,9 +871,9 @@ export function IdeaRadarApp() {
                         </>
                       ) : (
                         <>
-                          <Sparkles className="h-3.5 w-3.5 text-[#7FA6FF] dark:text-[#5B8CFF]" />
+                          <Sparkles className="h-3.5 w-3.5 text-[#86ADFF] dark:text-[#5B8CFF]" />
                           开始六维评估
-                          <span className="ml-0.5 hidden items-center gap-0.5 rounded-md bg-white/15 px-1.5 py-0.5 text-[10px] font-medium text-white/80 sm:inline-flex dark:bg-black/10 dark:text-slate-600">
+                          <span className="ml-0.5 hidden items-center gap-0.5 rounded-md bg-white/15 px-1.5 py-0.5 text-[10px] font-medium text-white/85 sm:inline-flex dark:bg-slate-900/12 dark:text-slate-800">
                             ⌘↵
                           </span>
                         </>
@@ -859,11 +884,11 @@ export function IdeaRadarApp() {
               </section>
             ) : null}
 
-            {/* Results / Loading / Live Radar Preview */}
+            {/* Results / Loading / Live Frosted Preview */}
             <div ref={resultsRef}>
               {isEvaluating ? (
-                <div className="rounded-[24px] border border-slate-200/75 bg-white p-8 text-center shadow-[0_4px_24px_-8px_rgba(15,23,42,0.05)] dark:border-white/[0.08] dark:bg-[#161922]">
-                  <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#EDF4FF] text-[#5B8CFF] dark:bg-[#5B8CFF]/15">
+                <div className="glass-panel rounded-[26px] p-10 text-center">
+                  <div className="glass-pill mx-auto flex h-12 w-12 items-center justify-center rounded-2xl text-[#5B8CFF]">
                     <Loader2 className="h-6 w-6 animate-spin" />
                   </div>
                   <h3 className="mt-4 text-sm font-semibold text-slate-900 dark:text-white">
@@ -876,7 +901,7 @@ export function IdeaRadarApp() {
                     {activeDimensions.map((d) => (
                       <span
                         key={d.id}
-                        className="animate-pulse rounded-full bg-slate-100 px-3 py-1 text-[11px] font-medium text-slate-500 dark:bg-white/[0.06] dark:text-slate-400"
+                        className="glass-pill animate-pulse rounded-full px-3 py-1 text-[11px] font-medium text-slate-500 dark:text-slate-300"
                       >
                         分析「{d.name}」
                       </span>
@@ -888,27 +913,32 @@ export function IdeaRadarApp() {
                   report={report}
                   onReEvaluate={() => void runEvaluation()}
                   onOpenSettings={() => setModelModalOpen(true)}
+                  onOpenDimensions={() => setDimModalOpen(true)}
+                  onToggleComposer={() => setComposerExpanded((v) => !v)}
                   isEvaluating={isEvaluating}
                 />
               ) : (
-                /* Interactive Pre-Evaluation Radar Preview */
                 <section className="grid gap-5 xl:grid-cols-12">
-                  <div className="flex flex-col justify-between rounded-[24px] border border-slate-200/75 bg-white p-5 shadow-[0_2px_18px_-8px_rgba(15,23,42,0.05)] xl:col-span-6 dark:border-white/[0.08] dark:bg-[#161922]">
-                    <div className="flex items-center justify-between">
+                  <div className="glass-panel relative flex flex-col justify-between overflow-hidden rounded-[26px] p-5 xl:col-span-6">
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute -top-16 -right-12 h-48 w-48 rounded-full bg-gradient-to-br from-[#6EA2FF]/22 via-[#7C6CF6]/14 to-transparent blur-3xl"
+                    />
+                    <div className="relative flex items-center justify-between">
                       <div>
-                        <span className="text-[11px] font-medium tracking-wide text-slate-400 uppercase dark:text-slate-500">
+                        <span className="text-[10.5px] font-medium tracking-wider text-slate-400 uppercase dark:text-slate-500">
                           Radar Preview
                         </span>
                         <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
                           当前评估雷达维度预览
                         </h3>
                       </div>
-                      <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-medium text-slate-500 dark:bg-white/[0.07] dark:text-slate-400">
+                      <span className="glass-pill rounded-full px-3 py-1 text-[11px] font-medium text-slate-500 dark:text-slate-300">
                         待输入点子
                       </span>
                     </div>
 
-                    <div className="my-2">
+                    <div className="relative my-2">
                       <RadarChart
                         items={previewRadarItems}
                         activeIndex={previewHoverIdx}
@@ -918,15 +948,15 @@ export function IdeaRadarApp() {
                       />
                     </div>
 
-                    <p className="text-center text-xs text-slate-400 dark:text-slate-500">
+                    <p className="relative text-center text-xs text-slate-400 dark:text-slate-500">
                       切换左侧模板或点击「自定义维度」，雷达图轴线将实时同步更新
                     </p>
                   </div>
 
-                  <div className="rounded-[24px] border border-slate-200/75 bg-[#F8F9FB]/90 p-5 shadow-[0_2px_18px_-8px_rgba(15,23,42,0.04)] xl:col-span-6 dark:border-white/[0.08] dark:bg-[#161922]/90">
+                  <div className="glass-panel rounded-[26px] p-5 xl:col-span-6">
                     <div className="mb-3.5 flex items-center justify-between">
                       <div>
-                        <span className="text-[11px] font-medium tracking-wide text-slate-400 uppercase dark:text-slate-500">
+                        <span className="text-[10.5px] font-medium tracking-wider text-slate-400 uppercase dark:text-slate-500">
                           Evaluation Rubric
                         </span>
                         <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
@@ -937,7 +967,7 @@ export function IdeaRadarApp() {
                       <button
                         type="button"
                         onClick={() => setDimModalOpen(true)}
-                        className="rounded-full bg-white px-3 py-1 text-[11px] font-semibold text-slate-700 shadow-2xs transition hover:text-[#4D7CFF] dark:bg-white/[0.08] dark:text-slate-200"
+                        className="glass-pill rounded-full px-3.5 py-1 text-[11px] font-semibold text-slate-700 transition hover:text-[#4D7CFF] dark:text-slate-200"
                       >
                         自定义维度
                       </button>
@@ -951,10 +981,8 @@ export function IdeaRadarApp() {
                             key={dim.id}
                             onMouseEnter={() => setPreviewHoverIdx(idx)}
                             onMouseLeave={() => setPreviewHoverIdx(null)}
-                            className={`rounded-2xl border px-3.5 py-2.5 transition ${
-                              hovered
-                                ? "border-[#5B8CFF]/45 bg-white shadow-xs dark:border-[#5B8CFF]/50 dark:bg-white/[0.06]"
-                                : "border-slate-200/70 bg-white/80 dark:border-white/[0.06] dark:bg-white/[0.03]"
+                            className={`glass-card-soft rounded-2xl px-4 py-2.5 transition ${
+                              hovered ? "-translate-y-0.5 ring-2 ring-[#5B8CFF]/25" : ""
                             }`}
                           >
                             <div className="flex items-center justify-between gap-2">
@@ -964,7 +992,7 @@ export function IdeaRadarApp() {
                                 />
                                 {dim.name}
                               </span>
-                              <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10.5px] font-medium text-slate-500 tabular-nums dark:bg-white/[0.08] dark:text-slate-400">
+                              <span className="glass-pill rounded-full px-2.5 py-0.5 text-[10.5px] font-medium text-slate-500 tabular-nums dark:text-slate-300">
                                 权重 {dim.weight}×
                               </span>
                             </div>

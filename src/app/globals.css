@@ -3,31 +3,21 @@
 
 @layer base {
   :root {
-    --canvas-bg: #ebeef3;
-    --shell-bg: rgba(255, 255, 255, 0.88);
-    --sidebar-bg: rgba(244, 246, 249, 0.92);
-    --surface-card: #ffffff;
-    --surface-subtle: #f5f7fa;
-    --ink-primary: #121418;
-    --ink-secondary: #5a6070;
-    --ink-muted: #8b92a3;
-    --border-hairline: rgba(15, 23, 42, 0.075);
+    --canvas-bg: #e6ecf5;
+    --ink-primary: #14171f;
+    --ink-secondary: #586074;
+    --ink-muted: #8a93a6;
     --accent-periwinkle: #5b8cff;
     --accent-iris: #7c6cf6;
   }
 
   .dark {
-    --canvas-bg: #0a0c11;
-    --shell-bg: rgba(18, 20, 27, 0.9);
-    --sidebar-bg: rgba(15, 17, 23, 0.94);
-    --surface-card: #161922;
-    --surface-subtle: #1c202b;
+    --canvas-bg: #080a10;
     --ink-primary: #f4f6fb;
-    --ink-secondary: #a1a8bc;
-    --ink-muted: #6c7489;
-    --border-hairline: rgba(255, 255, 255, 0.08);
+    --ink-secondary: #a4acc2;
+    --ink-muted: #6c758d;
     --accent-periwinkle: #6d9bff;
-    --accent-iris: #8d7eff;
+    --accent-iris: #8f80ff;
   }
 
   html {
@@ -51,75 +41,431 @@
   }
 }
 
-/* Soft cool-mist ambient backdrop inspired by tactile pearl-glass UI */
+/* Luminous cool-mist & soft prism ambient backdrop so frosted glass visibly refracts light */
 .ambient-canvas {
-  background-color: var(--canvas-bg);
+  background-color: #e7edf6;
   background-image:
-    radial-gradient(at 8% 12%, rgba(124, 157, 255, 0.22) 0px, transparent 42%),
-    radial-gradient(at 92% 16%, rgba(154, 134, 255, 0.16) 0px, transparent 40%),
-    radial-gradient(at 84% 88%, rgba(110, 185, 255, 0.18) 0px, transparent 45%),
-    radial-gradient(at 14% 86%, rgba(215, 224, 240, 0.5) 0px, transparent 48%);
+    radial-gradient(ellipse 68% 58% at 6% 8%, rgba(120, 162, 255, 0.34) 0%, rgba(120, 162, 255, 0.08) 46%, transparent 72%),
+    radial-gradient(ellipse 56% 52% at 92% 10%, rgba(154, 134, 255, 0.28) 0%, rgba(154, 134, 255, 0.06) 44%, transparent 70%),
+    radial-gradient(ellipse 62% 54% at 86% 90%, rgba(114, 198, 255, 0.30) 0%, transparent 66%),
+    radial-gradient(ellipse 58% 52% at 12% 88%, rgba(255, 241, 224, 0.45) 0%, transparent 65%),
+    linear-gradient(135deg, #edf2fa 0%, #e4ebf6 52%, #ebe9f6 100%);
+  background-attachment: fixed;
 }
 
 .dark .ambient-canvas {
-  background-color: var(--canvas-bg);
+  background-color: #080a10;
   background-image:
-    radial-gradient(at 10% 10%, rgba(91, 140, 255, 0.14) 0px, transparent 44%),
-    radial-gradient(at 90% 14%, rgba(124, 108, 246, 0.12) 0px, transparent 42%),
-    radial-gradient(at 80% 90%, rgba(56, 189, 248, 0.08) 0px, transparent 45%);
+    radial-gradient(ellipse 64% 54% at 10% 10%, rgba(91, 140, 255, 0.20) 0%, transparent 62%),
+    radial-gradient(ellipse 54% 48% at 90% 14%, rgba(128, 108, 255, 0.18) 0%, transparent 60%),
+    radial-gradient(ellipse 58% 50% at 82% 88%, rgba(56, 189, 248, 0.13) 0%, transparent 60%),
+    radial-gradient(ellipse 50% 45% at 14% 86%, rgba(99, 102, 241, 0.10) 0%, transparent 60%),
+    linear-gradient(145deg, #090c14 0%, #0b0e18 55%, #0d0c18 100%);
+  background-attachment: fixed;
 }
 
-/* Tactile floating app shell shadow */
-.app-shell-shadow {
+/* ============================================================================
+   Blurred-Border Frosted Glass Surfaces (Zero Hard Wire Borders)
+   ============================================================================ */
+
+/* Outer floating frosted app window shell */
+.glass-shell {
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.64) 0%,
+    rgba(250, 252, 255, 0.52) 55%,
+    rgba(246, 248, 254, 0.60) 100%
+  );
+  backdrop-filter: blur(40px) saturate(190%);
+  -webkit-backdrop-filter: blur(40px) saturate(190%);
+  border: 1px solid rgba(255, 255, 255, 0.78);
   box-shadow:
-    0 1px 2px rgba(15, 23, 42, 0.04),
-    0 12px 32px -8px rgba(15, 23, 42, 0.07),
-    0 32px 72px -24px rgba(30, 41, 59, 0.12);
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.96),
+    inset 0 0 28px rgba(255, 255, 255, 0.35),
+    0 0 0 1px rgba(148, 163, 184, 0.08),
+    0 18px 50px -14px rgba(30, 41, 59, 0.11),
+    0 36px 90px -28px rgba(71, 85, 105, 0.14);
 }
 
-.dark .app-shell-shadow {
+.dark .glass-shell {
+  background: linear-gradient(
+    145deg,
+    rgba(22, 26, 38, 0.66) 0%,
+    rgba(16, 19, 29, 0.62) 100%
+  );
+  border: 1px solid rgba(255, 255, 255, 0.10);
   box-shadow:
-    0 1px 0 rgba(255, 255, 255, 0.05) inset,
-    0 24px 64px -16px rgba(0, 0, 0, 0.65);
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    inset 0 0 28px rgba(124, 108, 246, 0.04),
+    0 24px 72px -18px rgba(0, 0, 0, 0.72);
 }
 
-/* Tactile keycap shortcut pill */
+/* Detached frosted pearl sidebar panel */
+.glass-sidebar {
+  background: linear-gradient(
+    180deg,
+    rgba(247, 249, 253, 0.74) 0%,
+    rgba(239, 243, 250, 0.60) 100%
+  );
+  backdrop-filter: blur(32px) saturate(175%);
+  -webkit-backdrop-filter: blur(32px) saturate(175%);
+  border: 1px solid rgba(255, 255, 255, 0.76);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    0 10px 34px -12px rgba(30, 41, 59, 0.08),
+    0 2px 10px -2px rgba(15, 23, 42, 0.03);
+}
+
+.dark .glass-sidebar {
+  background: linear-gradient(
+    180deg,
+    rgba(20, 24, 35, 0.72) 0%,
+    rgba(14, 17, 26, 0.66) 100%
+  );
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.10),
+    0 16px 40px -12px rgba(0, 0, 0, 0.55);
+}
+
+/* Primary frosted glass card (soft blurred rim, no gray wire border) */
+.glass-panel {
+  background: linear-gradient(
+    158deg,
+    rgba(255, 255, 255, 0.80) 0%,
+    rgba(252, 253, 255, 0.62) 100%
+  );
+  backdrop-filter: blur(26px) saturate(175%);
+  -webkit-backdrop-filter: blur(26px) saturate(175%);
+  border: 1px solid rgba(255, 255, 255, 0.82);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    inset 0 0 18px rgba(255, 255, 255, 0.25),
+    0 10px 34px -12px rgba(30, 41, 59, 0.075),
+    0 2px 10px -3px rgba(15, 23, 42, 0.035);
+}
+
+.dark .glass-panel {
+  background: linear-gradient(
+    158deg,
+    rgba(26, 30, 44, 0.68) 0%,
+    rgba(19, 22, 33, 0.58) 100%
+  );
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.11),
+    0 14px 38px -14px rgba(0, 0, 0, 0.55);
+}
+
+/* Secondary frosted pearl surface (folder cards, inspector panels, inner bento) */
+.glass-card-soft {
+  background: linear-gradient(
+    175deg,
+    rgba(255, 255, 255, 0.84) 0%,
+    rgba(244, 247, 253, 0.68) 100%
+  );
+  backdrop-filter: blur(20px) saturate(165%);
+  -webkit-backdrop-filter: blur(20px) saturate(165%);
+  border: 1px solid rgba(255, 255, 255, 0.84);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.96),
+    0 6px 22px -8px rgba(30, 41, 59, 0.07),
+    0 1px 4px rgba(15, 23, 42, 0.03);
+}
+
+.glass-card-soft:hover {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.98),
+    0 12px 30px -10px rgba(91, 140, 255, 0.16),
+    0 2px 8px rgba(15, 23, 42, 0.04);
+}
+
+.dark .glass-card-soft {
+  background: linear-gradient(
+    175deg,
+    rgba(32, 37, 54, 0.64) 0%,
+    rgba(23, 27, 40, 0.54) 100%
+  );
+  border: 1px solid rgba(255, 255, 255, 0.085);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.10),
+    0 10px 28px -10px rgba(0, 0, 0, 0.5);
+}
+
+/* Tactile frosted pill button / active white nav pill (Images 1, 3, 5) */
+.glass-pill {
+  background: rgba(255, 255, 255, 0.76);
+  backdrop-filter: blur(18px) saturate(165%);
+  -webkit-backdrop-filter: blur(18px) saturate(165%);
+  border: 1px solid rgba(255, 255, 255, 0.88);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.98),
+    0 3px 12px -3px rgba(15, 23, 42, 0.07),
+    0 1px 3px rgba(15, 23, 42, 0.03);
+}
+
+.glass-pill:hover {
+  background: rgba(255, 255, 255, 0.92);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 1),
+    0 6px 18px -4px rgba(30, 41, 59, 0.10);
+}
+
+.dark .glass-pill {
+  background: rgba(255, 255, 255, 0.075);
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    0 4px 14px -4px rgba(0, 0, 0, 0.45);
+}
+
+.dark .glass-pill:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+/* Soft recessed misty pill input (Image 6 filter pills — zero hard border) */
+.glass-input {
+  background: rgba(244, 247, 252, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.78);
+  box-shadow:
+    inset 0 1.5px 3px rgba(15, 23, 42, 0.035),
+    0 1px 0 rgba(255, 255, 255, 0.85);
+  transition: all 180ms ease;
+}
+
+.glass-input:focus {
+  background: rgba(255, 255, 255, 0.92);
+  border-color: rgba(91, 140, 255, 0.45);
+  box-shadow:
+    0 0 0 4px rgba(91, 140, 255, 0.12),
+    0 6px 18px -6px rgba(91, 140, 255, 0.22);
+}
+
+.dark .glass-input {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.3);
+}
+
+.dark .glass-input:focus {
+  background: rgba(255, 255, 255, 0.085);
+  border-color: rgba(111, 157, 255, 0.48);
+  box-shadow: 0 0 0 4px rgba(91, 140, 255, 0.16);
+}
+
+/* Matte jet-black tactile pill CTA (Images 2, 5, 6) */
+.ink-pill-cta {
+  background: linear-gradient(180deg, #1d2029 0%, #111318 100%);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    0 10px 24px -8px rgba(15, 23, 42, 0.46),
+    0 2px 6px rgba(15, 23, 42, 0.18);
+  transition: all 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ink-pill-cta:hover:not(:disabled) {
+  background: linear-gradient(180deg, #272b37 0%, #161922 100%);
+  transform: translateY(-0.5px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.26),
+    0 14px 28px -8px rgba(15, 23, 42, 0.52);
+}
+
+.dark .ink-pill-cta {
+  background: linear-gradient(180deg, #ffffff 0%, #e9edf5 100%);
+  color: #111318;
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 1),
+    0 10px 26px -8px rgba(91, 140, 255, 0.30);
+}
+
+.dark .ink-pill-cta:hover:not(:disabled) {
+  background: #ffffff;
+}
+
+/* Signature translucent frosted periwinkle active card (Image 2 Kintsugi blue folder) */
+.periwinkle-card {
+  background: linear-gradient(
+    152deg,
+    rgba(124, 174, 255, 0.92) 0%,
+    rgba(92, 138, 255, 0.90) 52%,
+    rgba(108, 118, 248, 0.92) 100%
+  );
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(255, 255, 255, 0.42);
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.52),
+    0 16px 36px -10px rgba(91, 140, 255, 0.52),
+    0 4px 12px -2px rgba(91, 140, 255, 0.24);
+}
+
+/* Floating frosted capsule dock (Inspired by Image 1 bottom pill bar) */
+.glass-dock {
+  background: rgba(255, 255, 255, 0.72);
+  backdrop-filter: blur(28px) saturate(190%);
+  -webkit-backdrop-filter: blur(28px) saturate(190%);
+  border: 1px solid rgba(255, 255, 255, 0.88);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.98),
+    0 14px 36px -8px rgba(15, 23, 42, 0.14),
+    0 4px 12px -2px rgba(91, 140, 255, 0.10);
+}
+
+.dark .glass-dock {
+  background: rgba(24, 28, 40, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 16px 40px -8px rgba(0, 0, 0, 0.68);
+}
+
+/* Tactile keycap shortcut pill (Image 1) */
 .keycap {
+  background: rgba(255, 255, 255, 0.86);
+  border: 1px solid rgba(255, 255, 255, 0.92);
   box-shadow:
-    0 1px 0 rgba(15, 23, 42, 0.08),
-    0 1px 2px rgba(15, 23, 42, 0.05);
+    inset 0 1px 0 rgba(255, 255, 255, 1),
+    0 1.5px 3px rgba(15, 23, 42, 0.08);
 }
 
 .dark .keycap {
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.12);
   box-shadow:
-    0 1px 0 rgba(255, 255, 255, 0.08) inset,
-    0 1px 2px rgba(0, 0, 0, 0.45);
+    inset 0 1px 0 rgba(255, 255, 255, 0.10),
+    0 1px 3px rgba(0, 0, 0, 0.45);
 }
 
-/* Periwinkle highlight card inspired by tactile blue folder glow */
-.periwinkle-card {
-  background: linear-gradient(155deg, #74a7ff 0%, #5b8cff 52%, #6878f8 100%);
-  box-shadow:
-    0 1px 0 rgba(255, 255, 255, 0.35) inset,
-    0 14px 32px -12px rgba(91, 140, 255, 0.48);
-}
-
-/* Frosted glass popover / modal */
+/* Frosted glass modal with Image 6 prism light leak */
 .frosted-modal {
-  background: rgba(255, 255, 255, 0.88);
-  backdrop-filter: blur(28px) saturate(160%);
-  -webkit-backdrop-filter: blur(28px) saturate(160%);
+  background: linear-gradient(
+    155deg,
+    rgba(255, 255, 255, 0.82) 0%,
+    rgba(248, 250, 255, 0.74) 100%
+  );
+  backdrop-filter: blur(36px) saturate(190%);
+  -webkit-backdrop-filter: blur(36px) saturate(190%);
+  border: 1px solid rgba(255, 255, 255, 0.86);
   box-shadow:
-    0 1px 0 rgba(255, 255, 255, 0.8) inset,
-    0 24px 60px -12px rgba(15, 23, 42, 0.16),
-    0 4px 16px -4px rgba(15, 23, 42, 0.06);
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.98),
+    0 28px 70px -14px rgba(15, 23, 42, 0.18),
+    0 8px 24px -6px rgba(91, 140, 255, 0.10);
 }
 
 .dark .frosted-modal {
-  background: rgba(22, 25, 34, 0.88);
+  background: linear-gradient(
+    155deg,
+    rgba(24, 28, 40, 0.84) 0%,
+    rgba(16, 19, 29, 0.80) 100%
+  );
+  border: 1px solid rgba(255, 255, 255, 0.12);
   box-shadow:
-    0 1px 0 rgba(255, 255, 255, 0.08) inset,
-    0 24px 64px -12px rgba(0, 0, 0, 0.72);
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 28px 72px -14px rgba(0, 0, 0, 0.78);
+}
+
+/* Delicate translucent frosted pastel cards (Image 3 — zero hard wire border!) */
+.glass-pastel-violet {
+  background: linear-gradient(155deg, rgba(238, 233, 255, 0.72) 0%, rgba(246, 243, 255, 0.56) 100%);
+  backdrop-filter: blur(22px) saturate(165%);
+  -webkit-backdrop-filter: blur(22px) saturate(165%);
+  border: 1px solid rgba(255, 255, 255, 0.78);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.92), 0 8px 26px -10px rgba(124, 108, 246, 0.14);
+}
+.dark .glass-pastel-violet {
+  background: linear-gradient(155deg, rgba(60, 50, 108, 0.42) 0%, rgba(36, 31, 66, 0.34) 100%);
+  border: 1px solid rgba(180, 168, 255, 0.14);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 10px 28px -10px rgba(0, 0, 0, 0.45);
+}
+
+.glass-pastel-sky {
+  background: linear-gradient(155deg, rgba(226, 242, 255, 0.74) 0%, rgba(240, 248, 255, 0.58) 100%);
+  backdrop-filter: blur(22px) saturate(165%);
+  -webkit-backdrop-filter: blur(22px) saturate(165%);
+  border: 1px solid rgba(255, 255, 255, 0.78);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.92), 0 8px 26px -10px rgba(91, 140, 255, 0.14);
+}
+.dark .glass-pastel-sky {
+  background: linear-gradient(155deg, rgba(32, 62, 104, 0.42) 0%, rgba(22, 40, 68, 0.34) 100%);
+  border: 1px solid rgba(140, 188, 255, 0.14);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 10px 28px -10px rgba(0, 0, 0, 0.45);
+}
+
+.glass-pastel-mint {
+  background: linear-gradient(155deg, rgba(224, 250, 236, 0.72) 0%, rgba(240, 253, 246, 0.56) 100%);
+  backdrop-filter: blur(22px) saturate(165%);
+  -webkit-backdrop-filter: blur(22px) saturate(165%);
+  border: 1px solid rgba(255, 255, 255, 0.78);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.92), 0 8px 26px -10px rgba(16, 185, 129, 0.13);
+}
+.dark .glass-pastel-mint {
+  background: linear-gradient(155deg, rgba(24, 72, 56, 0.40) 0%, rgba(18, 48, 39, 0.34) 100%);
+  border: 1px solid rgba(110, 231, 183, 0.13);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 10px 28px -10px rgba(0, 0, 0, 0.45);
+}
+
+.glass-pastel-peach {
+  background: linear-gradient(155deg, rgba(255, 242, 220, 0.74) 0%, rgba(255, 249, 238, 0.58) 100%);
+  backdrop-filter: blur(22px) saturate(165%);
+  -webkit-backdrop-filter: blur(22px) saturate(165%);
+  border: 1px solid rgba(255, 255, 255, 0.78);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.92), 0 8px 26px -10px rgba(245, 158, 11, 0.13);
+}
+.dark .glass-pastel-peach {
+  background: linear-gradient(155deg, rgba(84, 58, 28, 0.40) 0%, rgba(54, 38, 20, 0.34) 100%);
+  border: 1px solid rgba(252, 211, 77, 0.13);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 10px 28px -10px rgba(0, 0, 0, 0.45);
+}
+
+.glass-pastel-iris {
+  background: linear-gradient(155deg, rgba(231, 237, 255, 0.74) 0%, rgba(243, 246, 255, 0.58) 100%);
+  backdrop-filter: blur(22px) saturate(165%);
+  -webkit-backdrop-filter: blur(22px) saturate(165%);
+  border: 1px solid rgba(255, 255, 255, 0.78);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.92), 0 8px 26px -10px rgba(99, 102, 241, 0.14);
+}
+.dark .glass-pastel-iris {
+  background: linear-gradient(155deg, rgba(44, 52, 102, 0.42) 0%, rgba(28, 34, 66, 0.34) 100%);
+  border: 1px solid rgba(165, 180, 252, 0.14);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 10px 28px -10px rgba(0, 0, 0, 0.45);
+}
+
+.glass-pastel-rose {
+  background: linear-gradient(155deg, rgba(255, 234, 241, 0.74) 0%, rgba(255, 245, 248, 0.58) 100%);
+  backdrop-filter: blur(22px) saturate(165%);
+  -webkit-backdrop-filter: blur(22px) saturate(165%);
+  border: 1px solid rgba(255, 255, 255, 0.78);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.92), 0 8px 26px -10px rgba(244, 63, 94, 0.13);
+}
+.dark .glass-pastel-rose {
+  background: linear-gradient(155deg, rgba(90, 38, 56, 0.40) 0%, rgba(58, 25, 38, 0.34) 100%);
+  border: 1px solid rgba(253, 164, 175, 0.13);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 10px 28px -10px rgba(0, 0, 0, 0.45);
+}
+
+/* Whisper-soft frosted divider (never a harsh dark line) */
+.glass-divider {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(148, 163, 184, 0.18) 20%,
+    rgba(148, 163, 184, 0.18) 80%,
+    transparent 100%
+  );
+}
+
+.dark .glass-divider {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.09) 20%,
+    rgba(255, 255, 255, 0.09) 80%,
+    transparent 100%
+  );
 }
 
 /* Subtle animations */
@@ -141,17 +487,17 @@
 @keyframes radarPulse {
   0%,
   100% {
-    opacity: 0.65;
+    opacity: 0.68;
     transform: scale(1);
   }
   50% {
     opacity: 1;
-    transform: scale(1.04);
+    transform: scale(1.06);
   }
 }
 
 .animate-radar-glow {
-  animation: radarPulse 4.5s ease-in-out infinite;
+  animation: radarPulse 5.2s ease-in-out infinite;
 }
 
 /* Clean subtle scrollbars */
@@ -165,10 +511,10 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(148, 163, 184, 0.32);
+  background: rgba(148, 163, 184, 0.28);
   border-radius: 999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(148, 163, 184, 0.52);
+  background: rgba(148, 163, 184, 0.48);
 }
