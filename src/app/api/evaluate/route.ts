@@ -10,13 +10,18 @@ import {
   validateCustomBaseUrl,
   verifySameOriginRequest,
 } from "@/lib/security";
-import { IdeaInputSchema, ModelConfigSchema } from "@/types/evaluation";
+import {
+  IdeaInputSchema,
+  ModelConfigSchema,
+  PersonalProfileSchema,
+} from "@/types/evaluation";
 
 export const dynamic = "force-dynamic";
 
 const EvaluateRequestSchema = z.object({
   idea: IdeaInputSchema,
   modelConfig: ModelConfigSchema.optional(),
+  personalProfile: PersonalProfileSchema.nullable().optional(),
 });
 
 function getProviderLabel(providerId: string): string {
@@ -67,8 +72,10 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: firstIssue }, { status: 400 });
     }
 
-    const { idea, modelConfig } = parsed.data;
+    const { idea, modelConfig, personalProfile } = parsed.data;
     const mode = modelConfig?.mode ?? "server";
+    const activeProfile = personalProfile?.enabled ? personalProfile : null;
+    const tokenLimit = activeProfile ? 2300 : 1800;
 
     // 4. Branch A: Visitor's own API key (BYOK) — zero owner cost
     if (mode === "custom") {
@@ -112,7 +119,8 @@ export async function POST(request: Request) {
         model,
         providerLabel: getProviderLabel(modelConfig?.provider ?? "custom"),
         engineMode: "custom",
-        maxTokens: 1800,
+        maxTokens: tokenLimit,
+        personalProfile: activeProfile,
       });
 
       console.log(
@@ -177,7 +185,8 @@ export async function POST(request: Request) {
       model: envInfo.serverModel,
       providerLabel: inferServerProviderLabel(envInfo.serverBaseUrl),
       engineMode: "server",
-      maxTokens: 1800,
+      maxTokens: tokenLimit,
+      personalProfile: activeProfile,
     });
 
     console.log(

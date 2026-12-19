@@ -1,7 +1,8 @@
-import type { DimensionDef, ModelConfig } from "@/types/evaluation";
+import type { DimensionDef, ModelConfig, PersonalProfile } from "@/types/evaluation";
 
 const MODEL_CONFIG_KEY = "idea_radar_v2_model_config";
 const CUSTOM_DIMS_KEY = "idea_radar_v1_custom_dims";
+const PERSONAL_PROFILE_KEY = "idea_radar_v1_personal_profile";
 const THEME_KEY = "idea_radar_v1_theme";
 
 export type ThemePreference = "light" | "dark";
@@ -55,6 +56,30 @@ export function saveCustomDimensions(map: Record<string, DimensionDef[]>): void 
   if (typeof window === "undefined") return;
   try {
     window.localStorage.setItem(CUSTOM_DIMS_KEY, JSON.stringify(map));
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+export function loadPersonalProfile(): PersonalProfile | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.localStorage.getItem(PERSONAL_PROFILE_KEY);
+    if (!raw) return null;
+    return JSON.parse(raw) as PersonalProfile;
+  } catch {
+    return null;
+  }
+}
+
+export function savePersonalProfile(profile: PersonalProfile | null): void {
+  if (typeof window === "undefined") return;
+  try {
+    if (!profile) {
+      window.localStorage.removeItem(PERSONAL_PROFILE_KEY);
+    } else {
+      window.localStorage.setItem(PERSONAL_PROFILE_KEY, JSON.stringify(profile));
+    }
   } catch {
     // Ignore storage errors
   }

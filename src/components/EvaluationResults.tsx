@@ -8,6 +8,7 @@ import {
   Compass,
   Copy,
   Cpu,
+  Flame,
   Lightbulb,
   PenLine,
   RefreshCw,
@@ -15,6 +16,7 @@ import {
   SlidersHorizontal,
   Sparkles,
   TrendingUp,
+  UserCheck,
 } from "lucide-react";
 import { RadarChart } from "@/components/RadarChart";
 import { formatReportAsMarkdown } from "@/lib/markdown";
@@ -25,6 +27,7 @@ interface EvaluationResultsProps {
   onReEvaluate: () => void;
   onOpenSettings: () => void;
   onOpenDimensions: () => void;
+  onOpenProfile: () => void;
   onToggleComposer: () => void;
   isEvaluating: boolean;
 }
@@ -86,6 +89,7 @@ export function EvaluationResults({
   onReEvaluate,
   onOpenSettings,
   onOpenDimensions,
+  onOpenProfile,
   onToggleComposer,
   isEvaluating,
 }: EvaluationResultsProps) {
@@ -366,6 +370,232 @@ export function EvaluationResults({
         </div>
       </div>
 
+      {/* Founder-Idea Fit Personal Compatibility Panel */}
+      {report.personalFit ? (
+        <section className="glass-panel relative overflow-hidden rounded-[26px] p-5 sm:p-6">
+          {/* Soft iris-emerald prism glow */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -top-20 right-8 h-56 w-72 rounded-full bg-gradient-to-br from-[#7C6CF6]/22 via-[#5B8CFF]/18 to-emerald-300/16 blur-3xl"
+          />
+
+          <div className="relative space-y-5">
+            {/* Header */}
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <div className="periwinkle-card flex h-9 w-9 items-center justify-center rounded-2xl text-white">
+                  <UserCheck className="h-4.5 w-4.5" />
+                </div>
+                <div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-[10.5px] font-medium tracking-wider text-slate-400 uppercase dark:text-slate-500">
+                      Founder-Idea Fit
+                    </span>
+                    <span className="glass-pill rounded-full px-2.5 py-0.5 text-[10.5px] font-medium text-slate-600 dark:text-slate-300">
+                      {report.personalFit.profileSummary}
+                    </span>
+                  </div>
+                  <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
+                    个人适配度诊断（这个点子多适合现在的你）
+                  </h3>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={onOpenProfile}
+                className="glass-pill inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium text-slate-700 transition dark:text-slate-200"
+              >
+                <UserCheck className="h-3.5 w-3.5 text-[#5B8CFF]" />
+                调整个人画像
+              </button>
+            </div>
+
+            {/* Score Ring + 4-Axis Breakdown */}
+            <div className="grid gap-5 lg:grid-cols-12">
+              <div className="glass-card-soft flex flex-col justify-between gap-4 rounded-[22px] p-4.5 lg:col-span-5">
+                <div className="flex items-center gap-4">
+                  {/* Circular Glass Gauge */}
+                  <div className="relative flex h-24 w-24 shrink-0 items-center justify-center">
+                    <svg className="h-24 w-24 -rotate-90" viewBox="0 0 96 96">
+                      <defs>
+                        <linearGradient id="fitRingGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                          <stop offset="0%" stopColor="#5B8CFF" />
+                          <stop offset="100%" stopColor="#8B7BFF" />
+                        </linearGradient>
+                      </defs>
+                      <circle
+                        cx="48"
+                        cy="48"
+                        r="38"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="8"
+                        className="text-slate-900/[0.06] dark:text-white/[0.08]"
+                      />
+                      <circle
+                        cx="48"
+                        cy="48"
+                        r="38"
+                        fill="none"
+                        stroke="url(#fitRingGrad)"
+                        strokeWidth="8"
+                        strokeLinecap="round"
+                        strokeDasharray={2 * Math.PI * 38}
+                        strokeDashoffset={
+                          2 * Math.PI * 38 * (1 - report.personalFit.score / 100)
+                        }
+                        style={{ transition: "stroke-dashoffset 700ms ease" }}
+                      />
+                    </svg>
+                    <div className="absolute inset-0 flex flex-col items-center justify-center">
+                      <span className="text-2xl font-bold tracking-tight text-slate-950 tabular-nums dark:text-white">
+                        {report.personalFit.score}
+                      </span>
+                      <span className="text-[10px] font-medium text-slate-400">
+                        适配分
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="min-w-0 space-y-1.5">
+                    <span className="ink-pill-cta inline-flex items-center rounded-full px-3 py-1 text-[11px] font-semibold">
+                      {report.personalFit.levelLabel}
+                    </span>
+                    <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+                      {report.personalFit.verdict}
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              {/* 4 Sub-scores */}
+              <div className="grid gap-2.5 sm:grid-cols-2 lg:col-span-7">
+                {report.personalFit.breakdown.map((item, idx) => {
+                  const barGradients = [
+                    "from-[#5B8CFF] to-[#79B4FF]",
+                    "from-emerald-500 to-teal-400",
+                    "from-[#7C6CF6] to-[#A78BFA]",
+                    "from-amber-500 to-orange-400",
+                  ];
+                  return (
+                    <div
+                      key={item.key}
+                      className="glass-card-soft flex flex-col justify-between rounded-2xl p-3.5"
+                    >
+                      <div>
+                        <div className="flex items-center justify-between text-xs">
+                          <span className="font-semibold text-slate-800 dark:text-slate-100">
+                            {item.label}
+                          </span>
+                          <span className="font-bold text-slate-950 tabular-nums dark:text-white">
+                            {item.score}
+                          </span>
+                        </div>
+                        <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-slate-900/[0.06] dark:bg-white/[0.08]">
+                          <div
+                            className={`h-full rounded-full bg-gradient-to-r ${barGradients[idx % barGradients.length]}`}
+                            style={{ width: `${item.score}%` }}
+                          />
+                        </div>
+                      </div>
+                      <p className="mt-2 text-[11.5px] leading-relaxed text-slate-500 dark:text-slate-400">
+                        {item.note}
+                      </p>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* 3 Frosted Pastel Columns: Synergies / Friction / Tailored Advice */}
+            <div className="grid gap-3.5 md:grid-cols-3">
+              <div className="glass-pastel-mint rounded-[22px] p-4">
+                <div className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-emerald-800 dark:text-emerald-200">
+                  <Sparkles className="h-3.5 w-3.5" />
+                  你的天然优势加成
+                </div>
+                <ul className="space-y-2">
+                  {report.personalFit.synergies.map((s, i) => (
+                    <li
+                      key={`syn-${i}`}
+                      className="flex items-start gap-1.5 text-xs leading-relaxed text-slate-700 dark:text-slate-200"
+                    >
+                      <span className="mt-0.5 font-bold text-emerald-600 dark:text-emerald-400">
+                        +
+                      </span>
+                      <span>{s}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              <div className="glass-pastel-rose rounded-[22px] p-4">
+                <div className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-rose-800 dark:text-rose-200">
+                  <Flame className="h-3.5 w-3.5" />
+                  可能消耗你的卡点
+                </div>
+                <ul className="space-y-2">
+                  {report.personalFit.frictionPoints.map((f, i) => (
+                    <li
+                      key={`fric-${i}`}
+                      className="flex items-start gap-1.5 text-xs leading-relaxed text-slate-700 dark:text-slate-200"
+                    >
+                      <span className="mt-0.5 font-bold text-rose-600 dark:text-rose-400">
+                        !
+                      </span>
+                      <span>{f}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              <div className="glass-pastel-sky rounded-[22px] p-4">
+                <div className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-[#2356C9] dark:text-[#96BEFF]">
+                  <Compass className="h-3.5 w-3.5" />
+                  专属于你的执行打法
+                </div>
+                <ul className="space-y-2">
+                  {report.personalFit.tailoredAdvice.map((a, i) => (
+                    <li
+                      key={`adv-${i}`}
+                      className="flex items-start gap-1.5 text-xs leading-relaxed text-slate-700 dark:text-slate-200"
+                    >
+                      <ArrowUpRight className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#4D7CFF]" />
+                      <span>{a}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+          </div>
+        </section>
+      ) : (
+        <section className="glass-pastel-violet flex flex-wrap items-center justify-between gap-3 rounded-[22px] px-5 py-3.5">
+          <div className="flex items-center gap-3">
+            <div className="glass-pill flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl text-[#6A5AE0] dark:text-[#B8AEFF]">
+              <UserCheck className="h-4.5 w-4.5" />
+            </div>
+            <div>
+              <div className="text-xs font-semibold text-slate-900 dark:text-white">
+                想知道这个点子适不适合「现在的你」来做？
+              </div>
+              <p className="text-[11.5px] text-slate-600 dark:text-slate-300">
+                花 30 秒点选你的每周可支配时间、MBTI 与技能树，重新评估即可解锁专属 Founder-Idea Fit 适配度分析
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={onOpenProfile}
+            className="ink-pill-cta shrink-0 rounded-full px-4 py-2 text-xs font-medium"
+          >
+            填写个人画像 →
+          </button>
+        </section>
+      )}
+
       {/* Per-Dimension Deep Diagnosis Translucent Frosted Pastel Cards (Image 3 style) */}
       <section className="space-y-3.5">
         <div className="flex items-center justify-between px-1">
@@ -567,6 +797,16 @@ export function EvaluationResults({
           >
             <PenLine className="h-3.5 w-3.5" />
             <span className="hidden sm:inline">修改点子</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={onOpenProfile}
+            className="flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium text-slate-600 transition hover:bg-slate-900/[0.06] hover:text-slate-950 dark:text-slate-300 dark:hover:bg-white/10 dark:hover:text-white"
+            title="个人适配度画像"
+          >
+            <UserCheck className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline">个人画像</span>
           </button>
 
           <button

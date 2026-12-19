@@ -20,6 +20,46 @@ export interface TemplatePreset {
 
 export type IdeaStage = "idea" | "prototype" | "launched";
 
+export const WeeklyHoursSchema = z.enum([
+  "under-5",
+  "5-15",
+  "15-30",
+  "full-time",
+]);
+export type WeeklyHours = z.infer<typeof WeeklyHoursSchema>;
+
+export const GoalTypeSchema = z.enum([
+  "side-income",
+  "long-term-brand",
+  "portfolio-skill",
+  "fun-viral",
+]);
+export type GoalType = z.infer<typeof GoalTypeSchema>;
+
+export const RiskStyleSchema = z.enum(["fast-safe", "balanced", "high-upside"]);
+export type RiskStyle = z.infer<typeof RiskStyleSchema>;
+
+export const BudgetTierSchema = z.enum(["lean", "moderate", "funded"]);
+export type BudgetTier = z.infer<typeof BudgetTierSchema>;
+
+export const PersonalProfileSchema = z.object({
+  enabled: z.boolean().default(true),
+  weeklyHours: WeeklyHoursSchema,
+  mbti: z
+    .string()
+    .trim()
+    .regex(/^([EI][NS][TF][JP]|unknown)$/, "请选择有效的 MBTI 类型")
+    .default("unknown"),
+  skills: z.array(z.string().trim().min(1).max(32)).min(1).max(6),
+  resources: z.array(z.string().trim().min(1).max(32)).max(5).default([]),
+  goal: GoalTypeSchema,
+  riskStyle: RiskStyleSchema,
+  budget: BudgetTierSchema,
+  extraNote: z.string().trim().max(120).optional().default(""),
+});
+
+export type PersonalProfile = z.infer<typeof PersonalProfileSchema>;
+
 export const IdeaInputSchema = z.object({
   title: z.string().trim().max(80).default(""),
   description: z
@@ -87,6 +127,26 @@ export const ActionStepSchema = z.object({
 
 export type ActionStep = z.infer<typeof ActionStepSchema>;
 
+export const PersonalFitSubScoreSchema = z.object({
+  key: z.enum(["time", "skills", "personality", "resources"]),
+  label: z.string(),
+  score: z.number().min(0).max(100),
+  note: z.string(),
+});
+
+export const PersonalFitReportSchema = z.object({
+  score: z.number().min(0).max(100),
+  levelLabel: z.string(),
+  verdict: z.string(),
+  breakdown: z.array(PersonalFitSubScoreSchema).length(4),
+  synergies: z.array(z.string()).min(2).max(4),
+  frictionPoints: z.array(z.string()).min(2).max(4),
+  tailoredAdvice: z.array(z.string()).min(2).max(4),
+  profileSummary: z.string(),
+});
+
+export type PersonalFitReport = z.infer<typeof PersonalFitReportSchema>;
+
 export const EvaluationReportSchema = z.object({
   ideaTitle: z.string(),
   templateName: z.string(),
@@ -100,6 +160,7 @@ export const EvaluationReportSchema = z.object({
   criticalRisks: z.array(z.string()).min(2).max(4),
   actionPlan: z.array(ActionStepSchema).min(3).max(5),
   differentiationIdeas: z.array(z.string()).min(2).max(4),
+  personalFit: PersonalFitReportSchema.optional(),
   engine: z.object({
     mode: z.enum(["server", "custom"]),
     label: z.string(),

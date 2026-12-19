@@ -16,6 +16,7 @@ import {
   SlidersHorizontal,
   Sparkles,
   Sun,
+  UserCheck,
   Wand2,
   X,
 } from "lucide-react";
@@ -25,14 +26,18 @@ import {
   ModelSettingsModal,
   type ServerLlmStatus,
 } from "@/components/ModelSettingsModal";
+import { PersonalProfileModal } from "@/components/PersonalProfileModal";
 import { RadarChart } from "@/components/RadarChart";
 import { EXAMPLE_IDEAS, TEMPLATE_PRESETS, getTemplateById } from "@/lib/presets";
+import { formatProfileSummaryLine } from "@/lib/profile-options";
 import {
   DEFAULT_MODEL_CONFIG,
   loadCustomDimensions,
   loadModelConfig,
+  loadPersonalProfile,
   saveCustomDimensions,
   saveModelConfig,
+  savePersonalProfile,
   saveThemePreference,
 } from "@/lib/storage";
 import type {
@@ -41,6 +46,7 @@ import type {
   ExampleIdea,
   IdeaStage,
   ModelConfig,
+  PersonalProfile,
   QuotaSnapshot,
 } from "@/types/evaluation";
 
@@ -65,6 +71,7 @@ export function IdeaRadarApp() {
   const [templateId, setTemplateId] = useState<string>("ai-tool");
   const [customDimsMap, setCustomDimsMap] = useState<Record<string, DimensionDef[]>>({});
   const [modelConfig, setModelConfig] = useState<ModelConfig>(DEFAULT_MODEL_CONFIG);
+  const [personalProfile, setPersonalProfile] = useState<PersonalProfile | null>(null);
   const [serverStatus, setServerStatus] = useState<ServerLlmStatus>({
     serverConfigured: false,
     serverModel: null,
@@ -91,6 +98,7 @@ export function IdeaRadarApp() {
   // Modals & layout
   const [dimModalOpen, setDimModalOpen] = useState(false);
   const [modelModalOpen, setModelModalOpen] = useState(false);
+  const [profileModalOpen, setProfileModalOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [isDark, setIsDark] = useState(false);
 
@@ -99,6 +107,7 @@ export function IdeaRadarApp() {
   useEffect(() => {
     setModelConfig(loadModelConfig());
     setCustomDimsMap(loadCustomDimensions());
+    setPersonalProfile(loadPersonalProfile());
     setIsDark(document.documentElement.classList.contains("dark"));
 
     fetch("/api/status")
@@ -167,6 +176,16 @@ export function IdeaRadarApp() {
     saveModelConfig(cfg);
   }, []);
 
+  const handleSavePersonalProfile = useCallback((prof: PersonalProfile) => {
+    setPersonalProfile(prof);
+    savePersonalProfile(prof);
+  }, []);
+
+  const handleClearPersonalProfile = useCallback(() => {
+    setPersonalProfile(null);
+    savePersonalProfile(null);
+  }, []);
+
   const applyExample = useCallback((example: ExampleIdea) => {
     setSelectedExampleId(example.id);
     setTemplateId(example.templateId);
@@ -210,6 +229,7 @@ export function IdeaRadarApp() {
             dimensions: activeDimensions,
           },
           modelConfig,
+          personalProfile: personalProfile?.enabled ? personalProfile : null,
         }),
       });
 
@@ -260,6 +280,7 @@ export function IdeaRadarApp() {
     currentTemplate.name,
     activeDimensions,
     modelConfig,
+    personalProfile,
   ]);
 
   useEffect(() => {
@@ -268,22 +289,34 @@ export function IdeaRadarApp() {
       const key = e.key.toLowerCase();
       if (key === "enter") {
         e.preventDefault();
-        if (!isEvaluating && !dimModalOpen && !modelModalOpen) {
+        if (!isEvaluating && !dimModalOpen && !modelModalOpen && !profileModalOpen) {
           void runEvaluation();
         }
       } else if (key === "e" && !e.shiftKey) {
         e.preventDefault();
         setModelModalOpen(false);
+        setProfileModalOpen(false);
         setDimModalOpen((v) => !v);
       } else if (key === "k") {
         e.preventDefault();
         setDimModalOpen(false);
+        setProfileModalOpen(false);
         setModelModalOpen((v) => !v);
+      } else if (key === "i") {
+        e.preventDefault();
+        setDimModalOpen(false);
+        setModelModalOpen(false);
+        setProfileModalOpen((v) => !v);
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [isEvaluating, dimModalOpen, modelModalOpen, runEvaluation]);
+  }, [isEvaluating, dimModalOpen, modelModalOpen, profileModalOpen, runEvaluation]);
+
+  const profileSummary = useMemo(() => {
+    if (!personalProfile) return null;
+    return formatProfileSummaryLine(personalProfile);
+  }, [personalProfile]);
 
   const engineBadge = useMemo(() => {
     if (modelConfig.mode === "custom" && modelConfig.model) {
@@ -430,6 +463,65 @@ export function IdeaRadarApp() {
               ))}
             </div>
           </div>
+        </div>
+
+        {/* Personal Fit Profile Glass Card in Sidebar */}
+        <div className="space-y-2">
+          <div className="flex items-center justify-between px-2">
+            <span className="text-[11px] font-medium text-slate-400/90 dark:text-slate-500">
+              个人适配度
+            </span>
+            <span className="flex items-center gap-1">
+              <kbd className="keycap rounded-md px-1.5 py-0.5 font-sans text-[10px] text-slate-500 dark:text-slate-300">
+                ⌘
+              </kbd>
+              <kbd className="keycap rounded-md px-1.5 py-0.5 font-sans text-[10px] text-slate-500 dark:text-slate-300">
+                I
+              </kbd>
+            </span>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => {
+              setProfileModalOpen(true);
+              setMobileMenuOpen(false);
+            }}
+            className={
+              personalProfile?.enabled
+                ? "glass-pastel-violet flex w-full flex-col gap-1.5 rounded-[20px] p-3 text-left transition hover:-translate-y-0.5"
+                : "glass-card-soft flex w-full flex-col gap-1 rounded-[20px] p-3 text-left transition hover:-translate-y-0.5"
+            }
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="flex items-center gap-1.5 text-xs font-semibold text-slate-900 dark:text-white">
+                <UserCheck
+                  className={`h-3.5 w-3.5 ${
+                    personalProfile?.enabled
+                      ? "text-[#6A5AE0] dark:text-[#B8AEFF]"
+                      : "text-slate-400"
+                  }`}
+                />
+                {personalProfile ? "我的创作者画像" : "填写个人画像"}
+              </span>
+              <span
+                className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                  personalProfile?.enabled
+                    ? "bg-white/80 text-[#5847D6] dark:bg-white/10 dark:text-[#C4BCFF]"
+                    : "bg-slate-900/[0.05] text-slate-500 dark:bg-white/[0.08] dark:text-slate-400"
+                }`}
+              >
+                {personalProfile?.enabled
+                  ? "已开启"
+                  : personalProfile
+                    ? "已暂停"
+                    : "未设置"}
+              </span>
+            </div>
+            <p className="line-clamp-2 text-[11px] leading-relaxed text-slate-500 dark:text-slate-300">
+              {profileSummary ?? "点选可用时间、MBTI 与技能树，判断点子多适合现在的你"}
+            </p>
+          </button>
         </div>
 
         {/* Tactile Frosted Menu Items + Keycaps (Image 1) */}
@@ -609,6 +701,23 @@ export function IdeaRadarApp() {
             </div>
 
             <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setProfileModalOpen(true)}
+                className={
+                  personalProfile?.enabled
+                    ? "glass-pastel-violet inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium text-[#4D3BC8] transition dark:text-[#D1C9FF]"
+                    : "glass-pill inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium text-slate-700 transition dark:text-slate-200"
+                }
+              >
+                <UserCheck className="h-3.5 w-3.5" />
+                <span className="max-w-[130px] truncate">
+                  {personalProfile?.enabled && profileSummary
+                    ? profileSummary.split(" · ").slice(0, 2).join(" · ")
+                    : "个人适配度"}
+                </span>
+              </button>
+
               <button
                 type="button"
                 onClick={() => setDimModalOpen(true)}
@@ -914,6 +1023,7 @@ export function IdeaRadarApp() {
                   onReEvaluate={() => void runEvaluation()}
                   onOpenSettings={() => setModelModalOpen(true)}
                   onOpenDimensions={() => setDimModalOpen(true)}
+                  onOpenProfile={() => setProfileModalOpen(true)}
                   onToggleComposer={() => setComposerExpanded((v) => !v)}
                   isEvaluating={isEvaluating}
                 />
@@ -1027,6 +1137,14 @@ export function IdeaRadarApp() {
         serverStatus={serverStatus}
         onClose={() => setModelModalOpen(false)}
         onSave={handleSaveModelConfig}
+      />
+
+      <PersonalProfileModal
+        open={profileModalOpen}
+        profile={personalProfile}
+        onClose={() => setProfileModalOpen(false)}
+        onSave={handleSavePersonalProfile}
+        onClear={handleClearPersonalProfile}
       />
     </div>
   );
