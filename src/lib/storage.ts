@@ -1,3 +1,4 @@
+import { DEFAULT_PERSONAL_PROFILE } from "@/lib/profile-options";
 import type { DimensionDef, ModelConfig, PersonalProfile } from "@/types/evaluation";
 
 const MODEL_CONFIG_KEY = "idea_radar_v2_model_config";
@@ -66,7 +67,18 @@ export function loadPersonalProfile(): PersonalProfile | null {
   try {
     const raw = window.localStorage.getItem(PERSONAL_PROFILE_KEY);
     if (!raw) return null;
-    return JSON.parse(raw) as PersonalProfile;
+    const parsed = JSON.parse(raw) as Partial<PersonalProfile>;
+    return {
+      ...DEFAULT_PERSONAL_PROFILE,
+      ...parsed,
+      skills:
+        Array.isArray(parsed.skills) && parsed.skills.length > 0
+          ? parsed.skills
+          : DEFAULT_PERSONAL_PROFILE.skills,
+      resources: Array.isArray(parsed.resources)
+        ? parsed.resources
+        : DEFAULT_PERSONAL_PROFILE.resources,
+    };
   } catch {
     return null;
   }

@@ -78,6 +78,7 @@ export function IdeaRadarApp() {
     providerLabel: null,
     quota: null,
   });
+  const [statusLoaded, setStatusLoaded] = useState(false);
 
   // Form state
   const [title, setTitle] = useState("");
@@ -115,7 +116,8 @@ export function IdeaRadarApp() {
       .then((data) => {
         if (data) setServerStatus(data);
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => setStatusLoaded(true));
   }, []);
 
   const currentTemplate = useMemo(() => getTemplateById(templateId), [templateId]);
@@ -339,12 +341,19 @@ export function IdeaRadarApp() {
         isLive: true,
       };
     }
+    if (!statusLoaded) {
+      return {
+        label: "DeepSeek · 连接中",
+        sub: "正在读取当日配额…",
+        isLive: true,
+      };
+    }
     return {
       label: "DeepSeek 待配置",
       sub: "请在 Cloudflare 写入 Secret",
       isLive: false,
     };
-  }, [modelConfig, serverStatus]);
+  }, [modelConfig, serverStatus, statusLoaded]);
 
   const renderSidebarContent = () => (
     <div className="flex h-full flex-col justify-between p-4.5">

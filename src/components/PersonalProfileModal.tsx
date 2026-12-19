@@ -4,21 +4,27 @@ import React, { useEffect, useMemo, useState } from "react";
 import {
   Clock,
   Compass,
+  Rocket,
   Sparkles,
   Trash2,
   UserCheck,
+  Users,
   Wallet,
+  Workflow,
   Wrench,
   X,
 } from "lucide-react";
 import {
+  AI_WORKFLOW_OPTIONS,
   BUDGET_OPTIONS,
   DEFAULT_PERSONAL_PROFILE,
   GOAL_OPTIONS,
   MBTI_ARCHETYPES,
   RESOURCE_OPTIONS,
   RISK_STYLE_OPTIONS,
+  SHIPPING_EXP_OPTIONS,
   SKILL_OPTIONS,
+  TEAM_MODE_OPTIONS,
   WEEKLY_HOURS_OPTIONS,
 } from "@/lib/profile-options";
 import type { PersonalProfile } from "@/types/evaluation";
@@ -466,7 +472,112 @@ export function PersonalProfileModal({
             </div>
           </div>
 
-          {/* Q8: Optional 1-line Note */}
+          {/* Q8: AI Workflow Maturity */}
+          <div className="space-y-2">
+            <label className="flex items-center gap-1.5 text-xs font-semibold text-slate-800 dark:text-slate-200">
+              <Workflow className="h-3.5 w-3.5 text-[#5B8CFF]" />
+              8. 你目前的 AI 工具与工作流熟练度？
+            </label>
+            <div className="grid gap-2.5 sm:grid-cols-3">
+              {AI_WORKFLOW_OPTIONS.map((opt) => {
+                const active = draft.aiWorkflow === opt.value;
+                return (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    onClick={() => setDraft((p) => ({ ...p, aiWorkflow: opt.value }))}
+                    className={
+                      active
+                        ? "periwinkle-card rounded-2xl p-3 text-left text-white transition"
+                        : "glass-card-soft rounded-2xl p-3 text-left transition hover:-translate-y-0.5"
+                    }
+                  >
+                    <div className="text-xs font-semibold">{opt.label}</div>
+                    <div
+                      className={`mt-1 text-[11px] leading-snug ${
+                        active ? "text-white/85" : "text-slate-500 dark:text-slate-400"
+                      }`}
+                    >
+                      {opt.desc}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Q9 & Q10: Team Mode & Shipping Experience */}
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-2">
+              <label className="flex items-center gap-1.5 text-xs font-semibold text-slate-800 dark:text-slate-200">
+                <Users className="h-3.5 w-3.5 text-emerald-500" />
+                9. 当前协作形态
+              </label>
+              <div className="space-y-1.5">
+                {TEAM_MODE_OPTIONS.map((opt) => {
+                  const active = draft.teamMode === opt.value;
+                  return (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      onClick={() => setDraft((p) => ({ ...p, teamMode: opt.value }))}
+                      className={
+                        active
+                          ? "ink-pill-cta flex w-full flex-col rounded-2xl px-3.5 py-2 text-left text-xs"
+                          : "glass-card-soft flex w-full flex-col rounded-2xl px-3.5 py-2 text-left text-xs text-slate-700 dark:text-slate-200"
+                      }
+                    >
+                      <span className="font-semibold">{opt.label}</span>
+                      <span
+                        className={`mt-0.5 text-[10.5px] ${
+                          active ? "text-white/80 dark:text-slate-600" : "text-slate-400"
+                        }`}
+                      >
+                        {opt.desc}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <label className="flex items-center gap-1.5 text-xs font-semibold text-slate-800 dark:text-slate-200">
+                <Rocket className="h-3.5 w-3.5 text-[#7C6CF6]" />
+                10. 过往从 0 到 1 上线经历
+              </label>
+              <div className="space-y-1.5">
+                {SHIPPING_EXP_OPTIONS.map((opt) => {
+                  const active = draft.shippingExperience === opt.value;
+                  return (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      onClick={() =>
+                        setDraft((p) => ({ ...p, shippingExperience: opt.value }))
+                      }
+                      className={
+                        active
+                          ? "ink-pill-cta flex w-full flex-col rounded-2xl px-3.5 py-2 text-left text-xs"
+                          : "glass-card-soft flex w-full flex-col rounded-2xl px-3.5 py-2 text-left text-xs text-slate-700 dark:text-slate-200"
+                      }
+                    >
+                      <span className="font-semibold">{opt.label}</span>
+                      <span
+                        className={`mt-0.5 text-[10.5px] ${
+                          active ? "text-white/80 dark:text-slate-600" : "text-slate-400"
+                        }`}
+                      >
+                        {opt.desc}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+
+          {/* Optional 1-line Note */}
           <div className="space-y-1.5">
             <label className="text-xs font-semibold text-slate-800 dark:text-slate-200">
               补充一句你的独特情况（选填，120 字以内）

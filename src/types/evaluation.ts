@@ -42,6 +42,15 @@ export type RiskStyle = z.infer<typeof RiskStyleSchema>;
 export const BudgetTierSchema = z.enum(["lean", "moderate", "funded"]);
 export type BudgetTier = z.infer<typeof BudgetTierSchema>;
 
+export const AiWorkflowSchema = z.enum(["power-user", "intermediate", "beginner"]);
+export type AiWorkflow = z.infer<typeof AiWorkflowSchema>;
+
+export const TeamModeSchema = z.enum(["solo", "duo-trio", "team-delegate"]);
+export type TeamMode = z.infer<typeof TeamModeSchema>;
+
+export const ShippingExpSchema = z.enum(["shipped-before", "built-demos", "first-time"]);
+export type ShippingExp = z.infer<typeof ShippingExpSchema>;
+
 export const PersonalProfileSchema = z.object({
   enabled: z.boolean().default(true),
   weeklyHours: WeeklyHoursSchema,
@@ -55,6 +64,9 @@ export const PersonalProfileSchema = z.object({
   goal: GoalTypeSchema,
   riskStyle: RiskStyleSchema,
   budget: BudgetTierSchema,
+  aiWorkflow: AiWorkflowSchema.default("intermediate"),
+  teamMode: TeamModeSchema.default("solo"),
+  shippingExperience: ShippingExpSchema.default("built-demos"),
   extraNote: z.string().trim().max(120).optional().default(""),
 });
 
