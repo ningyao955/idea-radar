@@ -1,0 +1,306 @@
+import type { ExampleIdea, ProviderPreset, TemplatePreset } from "@/types/evaluation";
+
+export const TEMPLATE_PRESETS: TemplatePreset[] = [
+  {
+    id: "ai-tool",
+    name: "AI 工具 / 独立产品",
+    badge: "默认推荐",
+    tagline: "面向 AI 创作者、独立开发者与效率工具的六维体检模型",
+    dimensions: [
+      {
+        id: "pain-point",
+        name: "痛点刚需",
+        shortName: "痛点刚需",
+        description: "是否击中高频、具体且用户愿意花时间/金钱解决的真实痛点",
+        weight: 1.2,
+      },
+      {
+        id: "innovation",
+        name: "创新差异",
+        shortName: "创新差异",
+        description: "相比通用大模型对话或现有工具，是否具有清晰的体验或工作流差异化",
+        weight: 1.0,
+      },
+      {
+        id: "feasibility",
+        name: "技术可行",
+        shortName: "技术可行",
+        description: "当前模型能力下能否稳定交付，MVP 开发周期与推理成本是否可控",
+        weight: 1.0,
+      },
+      {
+        id: "monetization",
+        name: "商业变现",
+        shortName: "商业变现",
+        description: "付费意愿是否明确，定价模式能否覆盖 AI Token/算力边际成本",
+        weight: 1.1,
+      },
+      {
+        id: "distribution",
+        name: "传播获客",
+        shortName: "传播获客",
+        description: "产品是否自带展示性、分享钩子或清晰的冷启动获客渠道",
+        weight: 0.9,
+      },
+      {
+        id: "moat",
+        name: "竞争壁垒",
+        shortName: "竞争壁垒",
+        description: "是否能沉淀工作流、私域数据或垂直场景优势，避免被大厂一键替代",
+        weight: 0.8,
+      },
+    ],
+  },
+  {
+    id: "saas",
+    name: "B2B / 效率 SaaS",
+    badge: "订阅制",
+    tagline: "评估面向团队与企业的 AI SaaS 产品留存、ROI 与交付壁垒",
+    dimensions: [
+      {
+        id: "urgency",
+        name: "业务紧迫度",
+        shortName: "业务紧迫",
+        description: "是否直接帮客户降本增效或带来可量化营收提升",
+        weight: 1.2,
+      },
+      {
+        id: "market-size",
+        name: "市场空间",
+        shortName: "市场空间",
+        description: "目标行业细分客群规模与付费能力是否支撑持续增长",
+        weight: 1.0,
+      },
+      {
+        id: "retention",
+        name: "留存粘性",
+        shortName: "留存粘性",
+        description: "是否嵌入团队日常工作流，具备高切换成本与持续复用价值",
+        weight: 1.1,
+      },
+      {
+        id: "willingness-to-pay",
+        name: "付费意愿",
+        shortName: "付费意愿",
+        description: "决策链路是否清晰，客户是否认可按席位或按用量持续订阅",
+        weight: 1.1,
+      },
+      {
+        id: "delivery",
+        name: "交付难度",
+        shortName: "交付难度",
+        description: "冷启动配置、数据接入、权限安全与幻觉容错是否在可控范围",
+        weight: 0.9,
+      },
+      {
+        id: "workflow-moat",
+        name: "工作流壁垒",
+        shortName: "流程壁垒",
+        description: "随客户使用时间增加，能否形成专属知识库与深度集成护城河",
+        weight: 0.9,
+      },
+    ],
+  },
+  {
+    id: "community",
+    name: "内容 / 社区 / IP",
+    badge: "创作者",
+    tagline: "适用于 AI 驱动的内容平台、互动娱乐、创作者社区与情绪产品",
+    dimensions: [
+      {
+        id: "emotional-value",
+        name: "情绪价值",
+        shortName: "情绪价值",
+        description: "能否带来强烈的惊喜感、陪伴感、表达欲或身份认同",
+        weight: 1.2,
+      },
+      {
+        id: "positioning",
+        name: "差异定位",
+        shortName: "差异定位",
+        description: "题材、审美或交互机制是否足够鲜明，能一眼抓住注意力",
+        weight: 1.0,
+      },
+      {
+        id: "supply",
+        name: "内容供给",
+        shortName: "内容供给",
+        description: "AI 生成与用户共创能否持续稳定地产出高质量内容，避免审美疲劳",
+        weight: 1.0,
+      },
+      {
+        id: "virality",
+        name: "裂变传播",
+        shortName: "裂变传播",
+        description: "结果产物是否天然适合在小红书、即刻、X 等社交平台晒图分享",
+        weight: 1.2,
+      },
+      {
+        id: "revenue-loop",
+        name: "变现闭环",
+        shortName: "变现闭环",
+        description: "是否有健康的会员、打赏、虚拟道具、模板或广告商业化路径",
+        weight: 0.9,
+      },
+      {
+        id: "ecosystem",
+        name: "生态壁垒",
+        shortName: "生态壁垒",
+        description: "能否沉淀创作者关系链、社区文化或可持续复利的资产",
+        weight: 0.8,
+      },
+    ],
+  },
+  {
+    id: "startup",
+    name: "创投 / 商业计划",
+    badge: "投资视角",
+    tagline: "模拟早期天使投资人与产品合伙人的犀利商业评估框架",
+    dimensions: [
+      {
+        id: "tam",
+        name: "市场天花板",
+        shortName: "市场规模",
+        description: "赛道增长趋势与潜在可触达市场规模是否足够宽广",
+        weight: 1.1,
+      },
+      {
+        id: "pmf",
+        name: "PMF 契合度",
+        shortName: "PMF 契合",
+        description: "产品方案与目标人群核心需求之间的匹配精准度",
+        weight: 1.2,
+      },
+      {
+        id: "advantage",
+        name: "差异化优势",
+        shortName: "差异优势",
+        description: "相较头部平台与同类创业项目，切入点是否够锋利",
+        weight: 1.0,
+      },
+      {
+        id: "unit-economics",
+        name: "盈利模型",
+        shortName: "盈利模型",
+        description: "LTV/CAC、毛利率与商业闭环是否经得起推敲",
+        weight: 1.0,
+      },
+      {
+        id: "execution",
+        name: "执行可行性",
+        shortName: "执行可行",
+        description: "小团队在有限资源下从 0 到 1 验证并跑通闭环的现实可行性",
+        weight: 1.0,
+      },
+      {
+        id: "growth",
+        name: "增长杠杆",
+        shortName: "增长杠杆",
+        description: "是否具备 PLG、内容 SEO、生态插件或网络效应等非线性增长引擎",
+        weight: 0.9,
+      },
+    ],
+  },
+];
+
+export const EXAMPLE_IDEAS: ExampleIdea[] = [
+  {
+    id: "podcast-to-xhs",
+    tag: "AI 内容工作流",
+    title: "播客灵感一键转小红书图文卡片",
+    description:
+      "针对中文播客听众和知识博主，粘贴小宇宙或 Apple Podcasts 链接后，自动提取金句观点、观点冲突和结构化干货，按博主偏好的视觉模板批量生成 6-9 张高颜值小红书图文卡片和标题文案，支持微调排版并一键导出高清长图。",
+    targetAudience: "知识类自媒体博主、播客主播、内容运营团队",
+    monetization: "免费每月 3 次，Pro 会员 39元/月无限生成 + 专属品牌模板",
+    stage: "idea",
+    templateId: "ai-tool",
+  },
+  {
+    id: "pr-voice-brief",
+    tag: "开发者 SaaS",
+    title: "GitHub PR 变更意图自动讲解助手",
+    description:
+      "接入团队的 GitHub 仓库，每次提交复杂 Pull Request 时，AI 不只是写文字摘要，而是基于代码 AST 依赖图生成一份「变更架构影响图 + 60 秒核心风险语音/图文导览」，帮 Reviewer 30 秒看懂改了什么、可能影响哪些线上模块、重点该查哪几行。",
+    targetAudience: "10-100 人的研发团队 Tech Lead 与核心工程师",
+    monetization: "按团队席位订阅 $15/人/月，提供私有化部署版本",
+    stage: "prototype",
+    templateId: "saas",
+  },
+  {
+    id: "ai-pixel-sprite",
+    tag: "独立游戏工具",
+    title: "独立游戏角色一致性像素动画工坊",
+    description:
+      "独立游戏开发者上传一张主角立绘或文字描述，工具能保持像素画风、调色板和角色五官严格一致，自动生成待机、跑步、攻击、受击的 8 方向精灵表（Sprite Sheet），直接导出带 JSON 帧配置的 Godot / Unity 资源包。",
+    targetAudience: "独立游戏开发者、GameJam 参赛者、2D 美术外包",
+    monetization: "按点数充值生成动画包 + $19/月创作者订阅",
+    stage: "idea",
+    templateId: "ai-tool",
+  },
+  {
+    id: "mood-zine",
+    tag: "情绪内容产品",
+    title: "每日三句话生成你的个人电影感周报",
+    description:
+      "用户每天睡前只需语音或打字记下 3 句碎碎念，不需要写长日记。每周日晚上，AI 会把这周的碎片情绪串联成一本带有电影台词感文案、情绪曲线和复古胶片排版海报的「个人人生周刊」，支持一键生成分享卡片发朋友圈或即刻。",
+    targetAudience: "18-30 岁喜欢记录生活、有表达欲但坚持不下去写日记的年轻人",
+    monetization: "基础周刊免费，年度实体书印刷定制 + 高级胶片主题会员",
+    stage: "idea",
+    templateId: "community",
+  },
+];
+
+export const PROVIDER_PRESETS: ProviderPreset[] = [
+  {
+    id: "deepseek",
+    name: "DeepSeek",
+    description: "性价比极高，中文产品分析犀利稳定",
+    baseUrl: "https://api.deepseek.com/v1",
+    defaultModel: "deepseek-chat",
+    placeholderKey: "sk-...",
+  },
+  {
+    id: "openai",
+    name: "OpenAI",
+    description: "GPT-4o / GPT-4.1 系列官方接口",
+    baseUrl: "https://api.openai.com/v1",
+    defaultModel: "gpt-4o-mini",
+    placeholderKey: "sk-proj-...",
+  },
+  {
+    id: "gemini",
+    name: "Google Gemini",
+    description: "通过 Gemini OpenAI 兼容端点接入",
+    baseUrl: "https://generativelanguage.googleapis.com/v1beta/openai",
+    defaultModel: "gemini-2.5-flash",
+    placeholderKey: "AIza...",
+  },
+  {
+    id: "siliconflow",
+    name: "硅基流动 SiliconFlow",
+    description: "国内直连，聚合 Qwen / DeepSeek 等开源大模型",
+    baseUrl: "https://api.siliconflow.cn/v1",
+    defaultModel: "Qwen/Qwen2.5-72B-Instruct",
+    placeholderKey: "sk-...",
+  },
+  {
+    id: "openrouter",
+    name: "OpenRouter",
+    description: "统一路由 Claude / GPT / Gemini / DeepSeek",
+    baseUrl: "https://openrouter.ai/api/v1",
+    defaultModel: "anthropic/claude-3.5-sonnet",
+    placeholderKey: "sk-or-v1-...",
+  },
+  {
+    id: "custom",
+    name: "自定义 OpenAI 兼容",
+    description: "支持 Kimi、智谱、通义千问、Ollama 本地模型等",
+    baseUrl: "http://localhost:11434/v1",
+    defaultModel: "qwen2.5:14b",
+    placeholderKey: "可填 API Key（本地模型可留空或填 ollama）",
+  },
+];
+
+export function getTemplateById(id: string): TemplatePreset {
+  return TEMPLATE_PRESETS.find((t) => t.id === id) ?? TEMPLATE_PRESETS[0];
+}

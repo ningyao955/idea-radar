@@ -1,0 +1,969 @@
+"use client";
+
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  ChevronDown,
+  ChevronRight,
+  ChevronUp,
+  Cpu,
+  FolderKanban,
+  Hexagon,
+  Layers,
+  Loader2,
+  Menu,
+  Moon,
+  SlidersHorizontal,
+  Sparkles,
+  Sun,
+  Wand2,
+  X,
+  AlertCircle,
+} from "lucide-react";
+import { DimensionEditorModal } from "@/components/DimensionEditorModal";
+import { EvaluationResults } from "@/components/EvaluationResults";
+import {
+  ModelSettingsModal,
+  type ServerLlmStatus,
+} from "@/components/ModelSettingsModal";
+import { RadarChart } from "@/components/RadarChart";
+import { EXAMPLE_IDEAS, TEMPLATE_PRESETS, getTemplateById } from "@/lib/presets";
+import {
+  DEFAULT_MODEL_CONFIG,
+  loadCustomDimensions,
+  loadModelConfig,
+  saveCustomDimensions,
+  saveModelConfig,
+  saveThemePreference,
+} from "@/lib/storage";
+import type {
+  DimensionDef,
+  EvaluationReport,
+  ExampleIdea,
+  IdeaStage,
+  ModelConfig,
+} from "@/types/evaluation";
+
+const STAGE_OPTIONS: Array<{ value: IdeaStage; label: string }> = [
+  { value: "idea", label: "灵感构思" },
+  { value: "prototype", label: "原型验证" },
+  { value: "launched", label: "已上线" },
+];
+
+const DOT_COLORS = [
+  "bg-[#7C6CF6]",
+  "bg-[#5B8CFF]",
+  "bg-emerald-500",
+  "bg-amber-500",
+  "bg-indigo-500",
+  "bg-rose-500",
+];
+
+const PREVIEW_SCORES = [74, 80, 68, 72, 76, 66];
+
+export function IdeaRadarApp() {
+  const [templateId, setTemplateId] = useState<string>("ai-tool");
+  const [customDimsMap, setCustomDimsMap] = useState<Record<string, DimensionDef[]>>({});
+  const [modelConfig, setModelConfig] = useState<ModelConfig>(DEFAULT_MODEL_CONFIG);
+  const [serverStatus, setServerStatus] = useState<ServerLlmStatus>({
+    serverConfigured: false,
+    serverModel: null,
+    serverHost: null,
+  });
+
+  // Form state
+  const [title, setTitle] = useState("");
+  const [description, setDescription] = useState("");
+  const [targetAudience, setTargetAudience] = useState("");
+  const [monetization, setMonetization] = useState("");
+  const [stage, setStage] = useState<IdeaStage>("idea");
+  const [selectedExampleId, setSelectedExampleId] = useState<string | null>(null);
+  const [composerExpanded, setComposerExpanded] = useState(true);
+
+  // Evaluation & UI state
+  const [isEvaluating, setIsEvaluating] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [report, setReport] = useState<EvaluationReport | null>(null);
+  const [previewHoverIdx, setPreviewHoverIdx] = useState<number | null>(null);
+
+  // Modals & layout
+  const [dimModalOpen, setDimModalOpen] = useState(false);
+  const [modelModalOpen, setModelModalOpen] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [isDark, setIsDark] = useState(false);
+
+  const resultsRef = useRef<HTMLDivElement | null>(null);
+
+  // Hydrate persisted preferences & server status once
+  useEffect(() => {
+    setModelConfig(loadModelConfig());
+    setCustomDimsMap(loadCustomDimensions());
+    setIsDark(document.documentElement.classList.contains("dark"));
+
+    fetch("/api/status")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: ServerLlmStatus | null) => {
+        if (data) setServerStatus(data);
+      })
+      .catch(() => {});
+  }, []);
+
+  const currentTemplate = useMemo(() => getTemplateById(templateId), [templateId]);
+
+  const activeDimensions: DimensionDef[] = useMemo(() => {
+    const customized = customDimsMap[templateId];
+    if (customized && customized.length === 6) {
+      return customized;
+    }
+    return currentTemplate.dimensions;
+  }, [customDimsMap, templateId, currentTemplate]);
+
+  const isCustomized = Boolean(customDimsMap[templateId]);
+
+  const previewRadarItems = useMemo(
+    () =>
+      activeDimensions.map((d, i) => ({
+        id: d.id,
+        name: d.name,
+        score: PREVIEW_SCORES[i % PREVIEW_SCORES.length],
+      })),
+    [activeDimensions],
+  );
+
+  const toggleTheme = useCallback(() => {
+    setIsDark((prev) => {
+      const next = !prev;
+      document.documentElement.classList.toggle("dark", next);
+      saveThemePreference(next ? "dark" : "light");
+      return next;
+    });
+  }, []);
+
+  const handleSaveDimensions = useCallback(
+    (dims: DimensionDef[]) => {
+      setCustomDimsMap((prev) => {
+        const isIdenticalToDefault = dims.every(
+          (d, i) =>
+            d.name === currentTemplate.dimensions[i].name &&
+            d.description === currentTemplate.dimensions[i].description &&
+            Math.abs(d.weight - currentTemplate.dimensions[i].weight) < 0.01,
+        );
+        const next = { ...prev };
+        if (isIdenticalToDefault) {
+          delete next[templateId];
+        } else {
+          next[templateId] = dims;
+        }
+        saveCustomDimensions(next);
+        return next;
+      });
+    },
+    [templateId, currentTemplate],
+  );
+
+  const handleSaveModelConfig = useCallback((cfg: ModelConfig) => {
+    setModelConfig(cfg);
+    saveModelConfig(cfg);
+  }, []);
+
+  const applyExample = useCallback((example: ExampleIdea) => {
+    setSelectedExampleId(example.id);
+    setTemplateId(example.templateId);
+    setTitle(example.title);
+    setDescription(example.description);
+    setTargetAudience(example.targetAudience);
+    setMonetization(example.monetization);
+    setStage(example.stage);
+    setErrorMsg(null);
+    setComposerExpanded(true);
+  }, []);
+
+  const runEvaluation = useCallback(async () => {
+    const trimmedDesc = description.trim();
+    if (trimmedDesc.length < 10) {
+      setErrorMsg("请至少输入 10 个字的产品点子描述，或点击上方「灵感示例」一键体验。");
+      return;
+    }
+
+    setIsEvaluating(true);
+    setErrorMsg(null);
+
+    try {
+      const res = await fetch("/api/evaluate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          idea: {
+            title: title.trim(),
+            description: trimmedDesc,
+            targetAudience: targetAudience.trim(),
+            monetization: monetization.trim(),
+            stage,
+            templateId,
+            templateName: isCustomized
+              ? `${currentTemplate.name} · 自定义`
+              : currentTemplate.name,
+            dimensions: activeDimensions,
+          },
+          modelConfig,
+        }),
+      });
+
+      const data = (await res.json()) as {
+        report?: EvaluationReport;
+        error?: string;
+      };
+
+      if (!res.ok || !data.report) {
+        setErrorMsg(data.error || "评估失败，请检查输入或模型配置后重试。");
+        return;
+      }
+
+      setReport(data.report);
+      setComposerExpanded(false);
+
+      requestAnimationFrame(() => {
+        resultsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+    } catch {
+      setErrorMsg("网络请求失败，请检查本地服务状态或接口地址。");
+    } finally {
+      setIsEvaluating(false);
+    }
+  }, [
+    description,
+    title,
+    targetAudience,
+    monetization,
+    stage,
+    templateId,
+    isCustomized,
+    currentTemplate.name,
+    activeDimensions,
+    modelConfig,
+  ]);
+
+  // Global keyboard shortcuts (Cmd/Ctrl + Enter to evaluate, Cmd/Ctrl + E for dimensions, Cmd/Ctrl + K for model settings)
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (!(e.metaKey || e.ctrlKey)) return;
+      const key = e.key.toLowerCase();
+      if (key === "enter") {
+        e.preventDefault();
+        if (!isEvaluating && !dimModalOpen && !modelModalOpen) {
+          void runEvaluation();
+        }
+      } else if (key === "e" && !e.shiftKey) {
+        e.preventDefault();
+        setModelModalOpen(false);
+        setDimModalOpen((v) => !v);
+      } else if (key === "k") {
+        e.preventDefault();
+        setDimModalOpen(false);
+        setModelModalOpen((v) => !v);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [isEvaluating, dimModalOpen, modelModalOpen, runEvaluation]);
+
+  const engineBadge = useMemo(() => {
+    if (modelConfig.mode === "custom" && modelConfig.model) {
+      return {
+        label: modelConfig.model,
+        sub: "已连接自定义 API",
+        isLive: true,
+      };
+    }
+    if (modelConfig.mode === "server" && serverStatus.serverConfigured) {
+      return {
+        label: serverStatus.serverModel || "服务端模型",
+        sub: "已连接服务端 .env",
+        isLive: true,
+      };
+    }
+    return {
+      label: "智能演示引擎",
+      sub: "免 Key 即刻体验",
+      isLive: false,
+    };
+  }, [modelConfig, serverStatus]);
+
+  const renderSidebarContent = () => (
+    <div className="flex h-full flex-col justify-between p-4">
+      <div className="space-y-6">
+        {/* Brand Header (Black squircle mark like Kintsugi reference) */}
+        <div className="flex items-center justify-between px-1">
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-8 w-8 items-center justify-center rounded-[11px] bg-[#14161A] text-white shadow-xs dark:bg-white dark:text-[#14161A]">
+              <Hexagon className="h-4 w-4 stroke-[2.2]" />
+            </div>
+            <div>
+              <div className="flex items-center gap-1.5">
+                <span className="text-sm font-bold tracking-tight text-slate-950 dark:text-white">
+                  IdeaRadar
+                </span>
+                <span className="rounded-full bg-slate-200/80 px-1.5 py-0.5 text-[10px] font-semibold text-slate-600 dark:bg-white/10 dark:text-slate-300">
+                  6D
+                </span>
+              </div>
+              <p className="text-[10.5px] text-slate-400 dark:text-slate-500">
+                AI 创意六维评估台
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setMobileMenuOpen(false)}
+            className="flex h-7 w-7 items-center justify-center rounded-full text-slate-500 hover:bg-slate-200/70 lg:hidden dark:text-slate-400 dark:hover:bg-white/10"
+            aria-label="关闭侧边栏"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+
+        {/* Navigation Tree (Black active capsule + White selected sub-pill) */}
+        <div className="space-y-2">
+          <div className="px-2 text-[11px] font-medium text-slate-400 dark:text-slate-500">
+            评估框架
+          </div>
+
+          <div className="flex items-center justify-between rounded-full bg-[#14161A] px-3.5 py-2 text-xs font-medium text-white shadow-sm dark:bg-white dark:text-[#14161A]">
+            <span className="flex items-center gap-2">
+              <FolderKanban className="h-3.5 w-3.5" />
+              六维评分模板
+            </span>
+            <span className="flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-white/15 px-1.5 text-[10px] font-semibold tabular-nums dark:bg-black/10">
+              {TEMPLATE_PRESETS.length}
+            </span>
+          </div>
+
+          {/* Nested template pills with delicate vertical tree rail */}
+          <div className="ml-4 space-y-1 border-l border-slate-200/90 pl-3 pt-1 dark:border-white/10">
+            {TEMPLATE_PRESETS.map((preset) => {
+              const active = preset.id === templateId;
+              const hasCustom = Boolean(customDimsMap[preset.id]);
+              return (
+                <button
+                  key={preset.id}
+                  type="button"
+                  onClick={() => {
+                    setTemplateId(preset.id);
+                    setMobileMenuOpen(false);
+                  }}
+                  className={
+                    active
+                      ? "flex w-full items-center justify-between rounded-full bg-white px-3 py-1.5 text-left text-xs font-semibold text-slate-950 shadow-[0_2px_10px_rgba(15,23,42,0.06)] transition dark:bg-white/[0.11] dark:text-white"
+                      : "flex w-full items-center justify-between rounded-full px-3 py-1.5 text-left text-xs font-medium text-slate-500 transition hover:bg-white/60 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-white/[0.05] dark:hover:text-white"
+                  }
+                >
+                  <span className="truncate">{preset.name}</span>
+                  {hasCustom ? (
+                    <span
+                      className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#5B8CFF]"
+                      title="已自定义维度"
+                    />
+                  ) : null}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Active 6 Dimensions Live Pill List */}
+        <div className="space-y-2">
+          <div className="flex items-center justify-between px-2">
+            <span className="text-[11px] font-medium text-slate-400 dark:text-slate-500">
+              当前六个维度
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                setDimModalOpen(true);
+                setMobileMenuOpen(false);
+              }}
+              className="text-[11px] font-medium text-[#4A78F0] hover:underline dark:text-[#84ABFF]"
+            >
+              编辑
+            </button>
+          </div>
+
+          <div className="rounded-2xl border border-slate-200/70 bg-white/75 p-2.5 dark:border-white/[0.07] dark:bg-white/[0.03]">
+            <div className="grid grid-cols-2 gap-1.5">
+              {activeDimensions.map((dim, idx) => (
+                <button
+                  key={dim.id}
+                  type="button"
+                  onClick={() => setDimModalOpen(true)}
+                  className="flex items-center gap-1.5 truncate rounded-xl bg-slate-50/90 px-2 py-1.5 text-left text-[11px] font-medium text-slate-700 transition hover:bg-white hover:shadow-2xs dark:bg-white/[0.04] dark:text-slate-200 dark:hover:bg-white/[0.08]"
+                  title={`${dim.name}（权重 ${dim.weight}×）：${dim.description}`}
+                >
+                  <span
+                    className={`h-1.5 w-1.5 shrink-0 rounded-full ${DOT_COLORS[idx % DOT_COLORS.length]}`}
+                  />
+                  <span className="truncate">{dim.name}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* Tactile Shortcuts / Tools (Inspired by Reference Image 1 keycap menu) */}
+        <div className="space-y-1">
+          <div className="px-2 pb-1 text-[11px] font-medium text-slate-400 dark:text-slate-500">
+            工作台工具
+          </div>
+
+          <button
+            type="button"
+            onClick={() => {
+              setDimModalOpen(true);
+              setMobileMenuOpen(false);
+            }}
+            className="flex w-full items-center justify-between rounded-xl px-2.5 py-2 text-xs font-medium text-slate-600 transition hover:bg-white/80 hover:text-slate-950 dark:text-slate-300 dark:hover:bg-white/[0.06] dark:hover:text-white"
+          >
+            <span className="flex items-center gap-2">
+              <SlidersHorizontal className="h-3.5 w-3.5 text-slate-400" />
+              自定义维度
+            </span>
+            <span className="flex items-center gap-1">
+              <kbd className="keycap rounded-md border border-slate-200/90 bg-white px-1.5 py-0.5 font-sans text-[10px] text-slate-400 dark:border-white/10 dark:bg-white/[0.06]">
+                ⌘
+              </kbd>
+              <kbd className="keycap rounded-md border border-slate-200/90 bg-white px-1.5 py-0.5 font-sans text-[10px] text-slate-400 dark:border-white/10 dark:bg-white/[0.06]">
+                E
+              </kbd>
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setModelModalOpen(true);
+              setMobileMenuOpen(false);
+            }}
+            className="flex w-full items-center justify-between rounded-xl px-2.5 py-2 text-xs font-medium text-slate-600 transition hover:bg-white/80 hover:text-slate-950 dark:text-slate-300 dark:hover:bg-white/[0.06] dark:hover:text-white"
+          >
+            <span className="flex items-center gap-2">
+              <Cpu className="h-3.5 w-3.5 text-slate-400" />
+              模型与 API
+            </span>
+            <span className="flex items-center gap-1">
+              <kbd className="keycap rounded-md border border-slate-200/90 bg-white px-1.5 py-0.5 font-sans text-[10px] text-slate-400 dark:border-white/10 dark:bg-white/[0.06]">
+                ⌘
+              </kbd>
+              <kbd className="keycap rounded-md border border-slate-200/90 bg-white px-1.5 py-0.5 font-sans text-[10px] text-slate-400 dark:border-white/10 dark:bg-white/[0.06]">
+                K
+              </kbd>
+            </span>
+          </button>
+        </div>
+      </div>
+
+      {/* Sidebar Bottom: Engine Card & Theme Toggle */}
+      <div className="mt-6 space-y-2.5 border-t border-slate-200/75 pt-4 dark:border-white/[0.07]">
+        <button
+          type="button"
+          onClick={() => {
+            setModelModalOpen(true);
+            setMobileMenuOpen(false);
+          }}
+          className="flex w-full items-center justify-between rounded-2xl border border-slate-200/80 bg-white/90 px-3 py-2.5 text-left shadow-2xs transition hover:border-slate-300 dark:border-white/[0.08] dark:bg-white/[0.04] dark:hover:border-white/15"
+        >
+          <div className="min-w-0">
+            <div className="flex items-center gap-1.5">
+              <span
+                className={`h-2 w-2 shrink-0 rounded-full ${
+                  engineBadge.isLive ? "bg-emerald-500" : "bg-[#5B8CFF]"
+                }`}
+              />
+              <span className="truncate text-xs font-semibold text-slate-900 dark:text-white">
+                {engineBadge.label}
+              </span>
+            </div>
+            <p className="mt-0.5 truncate pl-3.5 text-[10.5px] text-slate-400 dark:text-slate-500">
+              {engineBadge.sub}
+            </p>
+          </div>
+          <ChevronRight className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+        </button>
+
+        {/* Segmented Light / Dark Mode Pill */}
+        <div className="grid grid-cols-2 gap-1 rounded-full bg-slate-200/65 p-1 dark:bg-white/[0.06]">
+          <button
+            type="button"
+            onClick={() => {
+              if (isDark) toggleTheme();
+            }}
+            className={
+              !isDark
+                ? "flex items-center justify-center gap-1.5 rounded-full bg-white py-1.5 text-[11px] font-semibold text-slate-900 shadow-2xs"
+                : "flex items-center justify-center gap-1.5 rounded-full py-1.5 text-[11px] font-medium text-slate-400 transition hover:text-white"
+            }
+          >
+            <Sun className="h-3.5 w-3.5" />
+            浅色
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              if (!isDark) toggleTheme();
+            }}
+            className={
+              isDark
+                ? "flex items-center justify-center gap-1.5 rounded-full bg-[#1C202B] py-1.5 text-[11px] font-semibold text-white shadow-2xs"
+                : "flex items-center justify-center gap-1.5 rounded-full py-1.5 text-[11px] font-medium text-slate-500 transition hover:text-slate-900"
+            }
+          >
+            <Moon className="h-3.5 w-3.5" />
+            深色
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="min-h-screen p-2.5 sm:p-4 lg:p-6">
+      {/* Main Floating App Shell (Reference Images 2, 3, 5) */}
+      <div className="app-shell-shadow mx-auto flex min-h-[calc(100vh-3rem)] max-w-[1400px] overflow-hidden rounded-[26px] border border-white/80 bg-white/90 backdrop-blur-xl dark:border-white/[0.08] dark:bg-[#12141C]/92">
+        {/* Desktop Sidebar Rail */}
+        <aside className="hidden w-[260px] shrink-0 border-r border-slate-200/70 bg-[#F4F6F9]/92 lg:block dark:border-white/[0.07] dark:bg-[#0F1118]/92">
+          {renderSidebarContent()}
+        </aside>
+
+        {/* Mobile Drawer Sidebar */}
+        {mobileMenuOpen ? (
+          <div
+            className="fixed inset-0 z-40 flex bg-slate-900/25 backdrop-blur-xs lg:hidden dark:bg-black/60"
+            onClick={() => setMobileMenuOpen(false)}
+          >
+            <aside
+              className="h-full w-[276px] max-w-[82vw] border-r border-slate-200/80 bg-[#F4F6F9] shadow-2xl dark:border-white/10 dark:bg-[#101219]"
+              onClick={(e) => e.stopPropagation()}
+            >
+              {renderSidebarContent()}
+            </aside>
+          </div>
+        ) : null}
+
+        {/* Main Center Workspace */}
+        <main className="flex min-w-0 flex-1 flex-col bg-white/95 dark:bg-[#13161F]/95">
+          {/* Top Minimal Breadcrumb & Controls Header */}
+          <header className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200/65 px-5 py-3.5 sm:px-7 dark:border-white/[0.07]">
+            <div className="flex items-center gap-2.5 text-xs">
+              <button
+                type="button"
+                onClick={() => setMobileMenuOpen(true)}
+                className="flex h-8 w-8 items-center justify-center rounded-full border border-slate-200/80 bg-white text-slate-600 lg:hidden dark:border-white/10 dark:bg-white/[0.05] dark:text-slate-300"
+                aria-label="打开菜单"
+              >
+                <Menu className="h-4 w-4" />
+              </button>
+
+              <span className="font-medium text-slate-400 dark:text-slate-500">
+                工作台
+              </span>
+              <ChevronRight className="h-3.5 w-3.5 text-slate-300 dark:text-slate-600" />
+              <span className="inline-flex items-center gap-1.5 font-semibold text-slate-900 dark:text-white">
+                <Layers className="h-3.5 w-3.5 text-[#5B8CFF]" />
+                {currentTemplate.name}
+              </span>
+              {isCustomized ? (
+                <span className="rounded-full bg-[#EDF4FF] px-2 py-0.5 text-[10.5px] font-semibold text-[#3C6AE5] dark:bg-[#5B8CFF]/15 dark:text-[#8FB5FF]">
+                  已自定义六维
+                </span>
+              ) : null}
+            </div>
+
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setDimModalOpen(true)}
+                className="inline-flex items-center gap-1.5 rounded-full border border-slate-200/85 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 shadow-2xs transition hover:border-slate-300 hover:bg-slate-50 dark:border-white/10 dark:bg-white/[0.05] dark:text-slate-200 dark:hover:bg-white/[0.09]"
+              >
+                <SlidersHorizontal className="h-3.5 w-3.5 text-slate-500 dark:text-slate-400" />
+                <span>自定义维度</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setModelModalOpen(true)}
+                className="inline-flex items-center gap-1.5 rounded-full border border-slate-200/85 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 shadow-2xs transition hover:border-slate-300 hover:bg-slate-50 dark:border-white/10 dark:bg-white/[0.05] dark:text-slate-200 dark:hover:bg-white/[0.09]"
+              >
+                <span
+                  className={`h-2 w-2 rounded-full ${
+                    engineBadge.isLive ? "bg-emerald-500" : "bg-[#5B8CFF]"
+                  }`}
+                />
+                <span className="max-w-[120px] truncate">{engineBadge.label}</span>
+              </button>
+            </div>
+          </header>
+
+          {/* Scrollable Workspace Body */}
+          <div className="flex-1 space-y-6 overflow-y-auto px-5 py-6 sm:px-7">
+            {/* Hero Title & Stage Filter Strip */}
+            <div className="flex flex-wrap items-end justify-between gap-4">
+              <div>
+                <h1 className="text-xl font-bold tracking-tight text-slate-950 sm:text-2xl dark:text-white">
+                  把你的 AI 点子放上六维雷达
+                </h1>
+                <p className="mt-1 text-xs leading-relaxed text-slate-500 sm:text-[13px] dark:text-slate-400">
+                  {currentTemplate.tagline}
+                </p>
+              </div>
+
+              {report ? (
+                <button
+                  type="button"
+                  onClick={() => setComposerExpanded((v) => !v)}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-slate-200/85 bg-slate-50 px-3.5 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-100 dark:border-white/10 dark:bg-white/[0.05] dark:text-slate-200 dark:hover:bg-white/[0.09]"
+                >
+                  {composerExpanded ? (
+                    <>
+                      <ChevronUp className="h-3.5 w-3.5" />
+                      收起输入面板
+                    </>
+                  ) : (
+                    <>
+                      <ChevronDown className="h-3.5 w-3.5" />
+                      修改点子 / 评测新点子
+                    </>
+                  )}
+                </button>
+              ) : null}
+            </div>
+
+            {/* Idea Input Composer Surface */}
+            {composerExpanded ? (
+              <section className="space-y-4 rounded-[24px] border border-slate-200/75 bg-[#F8F9FB]/85 p-4 shadow-[0_2px_16px_-6px_rgba(15,23,42,0.04)] sm:p-5 dark:border-white/[0.08] dark:bg-[#171A24]/90">
+                {/* Quick Inspiration Bento Cards (Echoing Reference Image 2 folder grid + periwinkle active card) */}
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                      <Wand2 className="h-3.5 w-3.5 text-[#5B8CFF]" />
+                      一键填入灵感示例
+                    </span>
+                    <span className="text-[11px] text-slate-400 dark:text-slate-500">
+                      点击卡片即可体验完整评分
+                    </span>
+                  </div>
+
+                  <div className="grid gap-2.5 sm:grid-cols-2 xl:grid-cols-4">
+                    {EXAMPLE_IDEAS.map((ex) => {
+                      const active = selectedExampleId === ex.id;
+                      return (
+                        <button
+                          key={ex.id}
+                          type="button"
+                          onClick={() => applyExample(ex)}
+                          className={
+                            active
+                              ? "periwinkle-card group rounded-2xl p-3.5 text-left text-white transition"
+                              : "group rounded-2xl border border-slate-200/80 bg-white p-3.5 text-left shadow-[0_1px_4px_rgba(15,23,42,0.03)] transition hover:-translate-y-0.5 hover:border-[#5B8CFF]/40 hover:shadow-sm dark:border-white/[0.07] dark:bg-[#1C202B] dark:hover:border-[#5B8CFF]/40"
+                          }
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span
+                              className={
+                                active
+                                  ? "rounded-full bg-white/20 px-2 py-0.5 text-[10px] font-medium text-white"
+                                  : "rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-500 dark:bg-white/[0.07] dark:text-slate-400"
+                              }
+                            >
+                              {ex.tag}
+                            </span>
+                          </div>
+                          <div
+                            className={`mt-2 line-clamp-1 text-xs font-semibold ${
+                              active ? "text-white" : "text-slate-900 dark:text-white"
+                            }`}
+                          >
+                            {ex.title}
+                          </div>
+                          <p
+                            className={`mt-1 line-clamp-2 text-[11px] leading-relaxed ${
+                              active
+                                ? "text-white/85"
+                                : "text-slate-500 dark:text-slate-400"
+                            }`}
+                          >
+                            {ex.description}
+                          </p>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Main Input Form Card */}
+                <div className="space-y-3.5 rounded-[20px] border border-slate-200/80 bg-white p-4 shadow-[0_2px_12px_-4px_rgba(15,23,42,0.04)] dark:border-white/[0.08] dark:bg-[#13161F]">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <input
+                      type="text"
+                      maxLength={80}
+                      value={title}
+                      onChange={(e) => {
+                        setTitle(e.target.value);
+                        setSelectedExampleId(null);
+                      }}
+                      placeholder="给你的点子起个名字（选填，例如：播客灵感转小红书图文）"
+                      className="min-w-[220px] flex-1 bg-transparent text-sm font-semibold text-slate-950 placeholder:font-normal placeholder:text-slate-400 outline-none dark:text-white dark:placeholder:text-slate-500"
+                    />
+
+                    {/* Stage pill bar (Black active pill like Reference Image 3) */}
+                    <div className="flex items-center gap-1 rounded-full bg-slate-100/90 p-1 dark:bg-white/[0.06]">
+                      {STAGE_OPTIONS.map((opt) => {
+                        const active = stage === opt.value;
+                        return (
+                          <button
+                            key={opt.value}
+                            type="button"
+                            onClick={() => setStage(opt.value)}
+                            className={
+                              active
+                                ? "rounded-full bg-[#14161A] px-3 py-1 text-[11px] font-semibold text-white shadow-2xs dark:bg-white dark:text-[#14161A]"
+                                : "rounded-full px-3 py-1 text-[11px] font-medium text-slate-500 transition hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
+                            }
+                          >
+                            {opt.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  <div className="h-px bg-slate-100 dark:bg-white/[0.06]" />
+
+                  <textarea
+                    rows={4}
+                    maxLength={4000}
+                    value={description}
+                    onChange={(e) => {
+                      setDescription(e.target.value);
+                      setSelectedExampleId(null);
+                      if (errorMsg) setErrorMsg(null);
+                    }}
+                    placeholder="详细描述你的产品点子：它帮谁解决什么具体痛点？AI 在核心体验中负责什么？用户最终会拿到什么交付物？描述越具体，六维评分和建议越犀利……"
+                    className="w-full resize-y bg-transparent text-[13.5px] leading-relaxed text-slate-800 placeholder:text-slate-400 outline-none dark:text-slate-100 dark:placeholder:text-slate-500"
+                  />
+
+                  {/* Optional context pills */}
+                  <div className="grid gap-2.5 sm:grid-cols-2">
+                    <input
+                      type="text"
+                      maxLength={200}
+                      value={targetAudience}
+                      onChange={(e) => setTargetAudience(e.target.value)}
+                      placeholder="目标用户（选填，如：中文知识博主、独立游戏开发者）"
+                      className="rounded-full border border-slate-200/80 bg-slate-50/85 px-4 py-2 text-xs text-slate-800 placeholder:text-slate-400 outline-none transition focus:border-[#5B8CFF]/70 focus:bg-white dark:border-white/[0.08] dark:bg-white/[0.04] dark:text-slate-200 dark:focus:bg-[#191D28]"
+                    />
+                    <input
+                      type="text"
+                      maxLength={200}
+                      value={monetization}
+                      onChange={(e) => setMonetization(e.target.value)}
+                      placeholder="变现设想（选填，如：39元/月订阅、按次点数包）"
+                      className="rounded-full border border-slate-200/80 bg-slate-50/85 px-4 py-2 text-xs text-slate-800 placeholder:text-slate-400 outline-none transition focus:border-[#5B8CFF]/70 focus:bg-white dark:border-white/[0.08] dark:bg-white/[0.04] dark:text-slate-200 dark:focus:bg-[#191D28]"
+                    />
+                  </div>
+
+                  {/* Error alert */}
+                  {errorMsg ? (
+                    <div className="flex items-start gap-2 rounded-2xl bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-600 dark:bg-rose-500/12 dark:text-rose-300">
+                      <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                      <span>{errorMsg}</span>
+                    </div>
+                  ) : null}
+
+                  {/* Composer Action Footer */}
+                  <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {activeDimensions.map((d, idx) => (
+                        <button
+                          key={d.id}
+                          type="button"
+                          onClick={() => setDimModalOpen(true)}
+                          className="inline-flex items-center gap-1.5 rounded-full border border-slate-200/80 bg-slate-50/90 px-2.5 py-1 text-[11px] font-medium text-slate-600 transition hover:border-[#5B8CFF]/50 hover:bg-white hover:text-slate-900 dark:border-white/[0.08] dark:bg-white/[0.04] dark:text-slate-300 dark:hover:text-white"
+                          title="点击自定义该维度"
+                        >
+                          <span
+                            className={`h-1.5 w-1.5 rounded-full ${DOT_COLORS[idx % DOT_COLORS.length]}`}
+                          />
+                          {d.name}
+                        </button>
+                      ))}
+                    </div>
+
+                    {/* Jet-Black Primary Pill CTA (Reference Images 2 & 6) */}
+                    <button
+                      type="button"
+                      disabled={isEvaluating}
+                      onClick={() => void runEvaluation()}
+                      className="inline-flex items-center gap-2 rounded-full bg-[#14161A] px-5 py-2.5 text-xs font-semibold text-white shadow-[0_6px_20px_-6px_rgba(15,23,42,0.45)] transition hover:bg-[#232732] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-65 dark:bg-white dark:text-[#14161A] dark:hover:bg-slate-100"
+                    >
+                      {isEvaluating ? (
+                        <>
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                          正在深度拆解六维得分...
+                        </>
+                      ) : (
+                        <>
+                          <Sparkles className="h-3.5 w-3.5 text-[#7FA6FF] dark:text-[#5B8CFF]" />
+                          开始六维评估
+                          <span className="ml-0.5 hidden items-center gap-0.5 rounded-md bg-white/15 px-1.5 py-0.5 text-[10px] font-medium text-white/80 sm:inline-flex dark:bg-black/10 dark:text-slate-600">
+                            ⌘↵
+                          </span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+                </div>
+              </section>
+            ) : null}
+
+            {/* Results / Loading / Live Radar Preview */}
+            <div ref={resultsRef}>
+              {isEvaluating ? (
+                <div className="rounded-[24px] border border-slate-200/75 bg-white p-8 text-center shadow-[0_4px_24px_-8px_rgba(15,23,42,0.05)] dark:border-white/[0.08] dark:bg-[#161922]">
+                  <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#EDF4FF] text-[#5B8CFF] dark:bg-[#5B8CFF]/15">
+                    <Loader2 className="h-6 w-6 animate-spin" />
+                  </div>
+                  <h3 className="mt-4 text-sm font-semibold text-slate-900 dark:text-white">
+                    正在从六个维度为你的点子打分并生成建议...
+                  </h3>
+                  <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                    当前使用：{engineBadge.label} · 评估模板：{currentTemplate.name}
+                  </p>
+                  <div className="mx-auto mt-5 flex max-w-md flex-wrap justify-center gap-2">
+                    {activeDimensions.map((d) => (
+                      <span
+                        key={d.id}
+                        className="animate-pulse rounded-full bg-slate-100 px-3 py-1 text-[11px] font-medium text-slate-500 dark:bg-white/[0.06] dark:text-slate-400"
+                      >
+                        分析「{d.name}」
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              ) : report ? (
+                <EvaluationResults
+                  report={report}
+                  onReEvaluate={() => void runEvaluation()}
+                  onOpenSettings={() => setModelModalOpen(true)}
+                  isEvaluating={isEvaluating}
+                />
+              ) : (
+                /* Interactive Pre-Evaluation Radar Preview */
+                <section className="grid gap-5 xl:grid-cols-12">
+                  <div className="flex flex-col justify-between rounded-[24px] border border-slate-200/75 bg-white p-5 shadow-[0_2px_18px_-8px_rgba(15,23,42,0.05)] xl:col-span-6 dark:border-white/[0.08] dark:bg-[#161922]">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <span className="text-[11px] font-medium tracking-wide text-slate-400 uppercase dark:text-slate-500">
+                          Radar Preview
+                        </span>
+                        <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
+                          当前评估雷达维度预览
+                        </h3>
+                      </div>
+                      <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-medium text-slate-500 dark:bg-white/[0.07] dark:text-slate-400">
+                        待输入点子
+                      </span>
+                    </div>
+
+                    <div className="my-2">
+                      <RadarChart
+                        items={previewRadarItems}
+                        activeIndex={previewHoverIdx}
+                        onSelectIndex={setPreviewHoverIdx}
+                        showBaseline={false}
+                        isPreview
+                      />
+                    </div>
+
+                    <p className="text-center text-xs text-slate-400 dark:text-slate-500">
+                      切换左侧模板或点击「自定义维度」，雷达图轴线将实时同步更新
+                    </p>
+                  </div>
+
+                  <div className="rounded-[24px] border border-slate-200/75 bg-[#F8F9FB]/90 p-5 shadow-[0_2px_18px_-8px_rgba(15,23,42,0.04)] xl:col-span-6 dark:border-white/[0.08] dark:bg-[#161922]/90">
+                    <div className="mb-3.5 flex items-center justify-between">
+                      <div>
+                        <span className="text-[11px] font-medium tracking-wide text-slate-400 uppercase dark:text-slate-500">
+                          Evaluation Rubric
+                        </span>
+                        <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
+                          「{currentTemplate.name}」评判标准
+                        </h3>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => setDimModalOpen(true)}
+                        className="rounded-full bg-white px-3 py-1 text-[11px] font-semibold text-slate-700 shadow-2xs transition hover:text-[#4D7CFF] dark:bg-white/[0.08] dark:text-slate-200"
+                      >
+                        自定义维度
+                      </button>
+                    </div>
+
+                    <div className="space-y-2.5">
+                      {activeDimensions.map((dim, idx) => {
+                        const hovered = previewHoverIdx === idx;
+                        return (
+                          <div
+                            key={dim.id}
+                            onMouseEnter={() => setPreviewHoverIdx(idx)}
+                            onMouseLeave={() => setPreviewHoverIdx(null)}
+                            className={`rounded-2xl border px-3.5 py-2.5 transition ${
+                              hovered
+                                ? "border-[#5B8CFF]/45 bg-white shadow-xs dark:border-[#5B8CFF]/50 dark:bg-white/[0.06]"
+                                : "border-slate-200/70 bg-white/80 dark:border-white/[0.06] dark:bg-white/[0.03]"
+                            }`}
+                          >
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="flex items-center gap-2 text-xs font-semibold text-slate-900 dark:text-white">
+                                <span
+                                  className={`h-2 w-2 rounded-full ${DOT_COLORS[idx % DOT_COLORS.length]}`}
+                                />
+                                {dim.name}
+                              </span>
+                              <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10.5px] font-medium text-slate-500 tabular-nums dark:bg-white/[0.08] dark:text-slate-400">
+                                权重 {dim.weight}×
+                              </span>
+                            </div>
+                            <p className="mt-1 pl-4 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+                              {dim.description}
+                            </p>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </section>
+              )}
+            </div>
+          </div>
+        </main>
+      </div>
+
+      {/* Modals */}
+      <DimensionEditorModal
+        open={dimModalOpen}
+        templateName={currentTemplate.name}
+        dimensions={activeDimensions}
+        defaultDimensions={currentTemplate.dimensions}
+        onClose={() => setDimModalOpen(false)}
+        onSave={handleSaveDimensions}
+      />
+
+      <ModelSettingsModal
+        open={modelModalOpen}
+        config={modelConfig}
+        serverStatus={serverStatus}
+        onClose={() => setModelModalOpen(false)}
+        onSave={handleSaveModelConfig}
+      />
+    </div>
+  );
+}
